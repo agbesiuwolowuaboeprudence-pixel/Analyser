@@ -1,0 +1,19 @@
+# Postgres is intentionally disabled: the analyser is stateless for now.
+# Enable it once we decide what to persist (e.g. saved policies / analysis history),
+# then uncomment the datasource lines in backend/src/main/resources/application.properties.
+#
+# services:
+#   postgres:
+#     image: postgres:16
+#     container_name: rbac-postgres
+#     environment:
+#       POSTGRES_DB: rbac
+#       POSTGRES_USER: rbac
+#       POSTGRES_PASSWORD: rbac
+#     ports:
+#       - "5432:5432"
+#     volumes:
+#       - pgdata:/var/lib/postgresql/data
+#
+# volumes:
+#   pgdata:
