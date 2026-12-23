@@ -1,0 +1,35 @@
+$ rbac samples/scenarios.csv validate
+Policy is valid (0 warning(s)).
+
+$ rbac samples/scenarios.csv can ama approve grades_csm281 10
+true, via ama -> hod_csm -> lecturer -> approve(grades_*)
+
+$ rbac samples/scenarios.csv can kojo approve grades_csm281 10
+false, denied via kojo -> student -> deny(student, approve, grades_*)
+
+$ rbac samples/scenarios.csv can kojo publish timetable_l100 9
+true, via kojo -> exam_officer -> publish(timetable_*)
+
+$ rbac samples/scenarios.csv can kojo publish timetable_l100 20
+false, no permission of kojo allows publish on timetable_l100 at hour 20
+
+$ rbac samples/scenarios.csv who-can approve grades_csm281 10
+ama
+dean
+
+$ rbac samples/scenarios.csv sod
+kojo holds exam_officer and student (mutually exclusive)
+
+$ rbac samples/scenarios.csv anomalies
+No anomalies.
+
+$ rbac samples/invalid.csv validate
+ERROR line 5: Manager 'boss' of user 'kojo' is not a defined user.
+WARNING line 6: Duplicate user 'dean' ignored.
+WARNING line 10: Duplicate role 'lecturer' ignored.
+ERROR line 13: Undefined role 'exam_offcer' in assignment of user 'kojo'.
+ERROR line 14: Unknown fact type 'asign'. Expected one of: user, role, inherits, assign, permission, deny, sod, sensitive.
+ERROR line 16: The from_hour must be a whole hour from 0 to 23, found 'eight'.
+ERROR line 17: 'permission' needs 3 to 5 values but has 2.
+ERROR line 18: A role cannot be mutually exclusive with itself ('student').
+Policy has 6 error(s).

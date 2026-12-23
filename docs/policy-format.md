@@ -1,0 +1,48 @@
+# Policy format
+
+A policy is **one CSV file**. Each line is one fact: the fact type, then its values.
+Facts can appear in any order. Blank lines and lines starting with `#` are ignored.
+Values may be quoted (`"a, b"`). Both the Prolog system and the Java checker read this format.
+Example: [`samples/scenarios.csv`](../samples/scenarios.csv).
+
+| Fact | Values | Example | Meaning |
+|---|---|---|---|
+| `user` | user, manager (optional) | `user,ama,dean` | A user; the manager must be another user. |
+| `role` | role | `role,lecturer` | A role. |
+| `inherits` | senior role, junior role | `inherits,hod_csm,lecturer` | The senior role gets all of the junior role's permissions. |
+| `assign` | user, role | `assign,ama,hod_csm` | A role assigned directly to a user. |
+| `permission` | role, action, resource, from_hour, to_hour | `permission,lecturer,approve,grades_*` | The role may perform the action on the resource. The two hours are optional. |
+| `deny` | user or role, action, resource | `deny,student,approve,grades_*` | Explicit deny. |
+| `sod` | role, role | `sod,exam_officer,student` | No user may hold both roles. |
+| `sensitive` | action, resource | `sensitive,approve,grades_*` | Listed in the sensitive-action report. |
+
+## Rules
+
+- **Resources:** a resource ending in `*` is a pattern. `grades_*` matches `grades_csm281`; `*` matches
+  everything. Anything else must match exactly.
+- **Inheritance:** a user holds every role assigned to them plus every role below those in the hierarchy.
+- **Deny overrides allow:** if a deny applies to the user, or to any role they hold (including inherited
+  roles), access is denied whatever permissions exist.
+- **Time of day:** `permission,exam_officer,publish,timetable_*,8,17` applies from 08:00 (inclusive) to
+  17:00 (exclusive). A window such as `22,6` crosses midnight. Denies have no time window.
+- **Justification:** the shortest chain of roles that led to the answer, e.g.
+  `true, via ama -> hod_csm -> lecturer -> approve(grades_*)`.
+- **More privileges than their manager:** a user's privileges are the `action(resource)` permissions they
+  receive (time windows ignored, permissions fully covered by a deny left out). A user is reported when
+  they have one their manager lacks.
+- **Permission granted to nobody:** no user holds its role, or every holder is covered by a deny.
+
+## Validation
+
+Every problem is reported with its line number, and the bad line is left out.
+
+| Problem | Level |
+|---|---|
+| Unknown fact type (e.g. `asign`), wrong number of values, empty value | Error |
+| Undefined user or role, unknown manager, user as their own manager | Error |
+| Hour not a whole number in range, only one hour given, both hours equal | Error |
+| A role mutually exclusive with itself | Error |
+| Exact duplicate fact (for `sod`, in either order) | Warning, line ignored |
+
+> These rules follow Section 5 of the team plan. The team must confirm them in the Week 1 design note,
+> and the Prolog modules must implement exactly the same rules.

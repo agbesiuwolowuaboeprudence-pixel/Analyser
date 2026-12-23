@@ -1,17 +1,20 @@
-# Java / Maven
-target/
+# Build output
+build/
+out/
 *.class
+
+# Logs and temporary files
 *.log
+*.tmp
 
-# Node
-node_modules/
-dist/
-
-# IDE
+# IDEs and editors
 .idea/
 .vscode/
 *.iml
 
-# Env
-.env
+# OS files
 .DS_Store
+Thumbs.db
+
+# Generated large policy for performance tests (re-create with the generator)
+samples/large*.csv

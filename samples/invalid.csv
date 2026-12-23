@@ -1,0 +1,18 @@
+# A broken policy used to demonstrate error handling. It contains 8 deliberate problems.
+
+user,dean
+user,ama,dean
+user,kojo,boss
+user,dean
+
+role,lecturer
+role,student
+role,lecturer
+
+assign,ama,lecturer
+assign,kojo,exam_offcer
+asign,kojo,student
+
+permission,lecturer,approve,grades_*,eight,17
+permission,student,read
+sod,student,student
