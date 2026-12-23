@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # RBAC Policy Analyser
 
 Analyses role-based access control policies (JSON or YAML) and reports findings with
@@ -58,3 +59,6 @@ returns `{ findings: [...], summary: { SEVERITY: count } }`; malformed input ret
 - [ ] Decide what to persist, then wire Postgres (see `docker-compose.yml`)
 - [ ] Configurable severities / thresholds
 - [ ] Policy diff (compare two versions)
+=======
+# Analyser
+>>>>>>> 39158fb3ed8cd1a76017018ab8ec1916cc485c96
