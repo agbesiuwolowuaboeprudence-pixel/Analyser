@@ -83,14 +83,34 @@ public final class AccessChecker {
 
     /**
      * Every user who can perform {@code action} on {@code resource} at {@code hour}
-     * (the "who can delete grades?" question).
+     * (the "who can delete grades?" question). The matching permissions and denies are
+     * found once; then each user's roles are checked without building a justification.
+     * Gives the same answer as {@link #decide} for each user, much faster on large policies.
      *
      * @return the user ids, sorted
      */
     public Set<String> whoCan(String action, String resource, int hour) {
+        List<Policy.Permission> allows = new java.util.ArrayList<>();
+        for (Policy.Permission p : policy.permissions) {
+            if (p.action().equals(action) && matches(p.resource(), resource) && inWindow(p, hour)) {
+                allows.add(p);
+            }
+        }
+        List<Policy.Deny> denies = new java.util.ArrayList<>();
+        for (Policy.Deny d : policy.denies) {
+            if (d.action().equals(action) && matches(d.resource(), resource)) {
+                denies.add(d);
+            }
+        }
         Set<String> out = new TreeSet<>();
+        if (allows.isEmpty()) {
+            return out;
+        }
         for (String u : policy.users.keySet()) {
-            if (decide(u, action, resource, hour).allowed()) {
+            Set<String> roles = graph.effectiveRoles(u);
+            boolean allowed = allows.stream().anyMatch(p -> roles.contains(p.role()));
+            boolean denied = denies.stream().anyMatch(d -> d.subject().equals(u) || roles.contains(d.subject()));
+            if (allowed && !denied) {
                 out.add(u);
             }
         }

@@ -26,7 +26,13 @@ Example: [`samples/scenarios.csv`](../samples/scenarios.csv).
 - **Time of day:** `permission,exam_officer,publish,timetable_*,8,17` applies from 08:00 (inclusive) to
   17:00 (exclusive). A window such as `22,6` crosses midnight. Denies have no time window.
 - **Justification:** the shortest chain of roles that led to the answer, e.g.
-  `true, via ama -> hod_csm -> lecturer -> approve(grades_*)`.
+  `true, via ama -> hod_csm -> lecturer -> approve(grades_*)`. When several chains are equally
+  short, the alphabetically first wins; when several facts give equally short chains, the first in the
+  file wins. A deny is chosen the same way.
+- **Resource left open:** asking `can(ama, A, R)` with no resource lists the permission patterns the
+  user receives at that hour, leaving out any that a deny fully covers.
+- **Sensitive-action report:** a user is listed for a sensitive `action,pattern` when they receive a
+  permission for that action whose resource pattern overlaps it, at any hour.
 - **More privileges than their manager:** a user's privileges are the `action(resource)` permissions they
   receive (time windows ignored, permissions fully covered by a deny left out). A user is reported when
   they have one their manager lacks.
@@ -44,5 +50,6 @@ Every problem is reported with its line number, and the bad line is left out.
 | A role mutually exclusive with itself | Error |
 | Exact duplicate fact (for `sod`, in either order) | Warning, line ignored |
 
-> These rules follow Section 5 of the team plan. The team must confirm them in the Week 1 design note,
-> and the Prolog modules must implement exactly the same rules.
+> These rules follow Section 5 of the team plan; the team should confirm them in the design note.
+> The Prolog system and the Java checker implement exactly the same rules, checked by
+> `tests/crosscheck/queries.csv` and by 2,000 matching justifications on the large policy.

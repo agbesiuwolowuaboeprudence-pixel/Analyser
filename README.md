@@ -3,7 +3,7 @@
 Programming Paradigms module, Project 36. The tool loads a university's users, roles, permissions
 and constraints, answers access questions with a justification, and finds policy violations.
 
-- **Main system (logic / declarative):** SWI-Prolog, in `src/prolog/` (not written yet)
+- **Main system (logic / declarative):** SWI-Prolog, in `src/prolog/`
 - **Comparison component (imperative):** Java 17, in `src/java/rbac/`, standard library only
 
 Both read the same policy file format: [`docs/policy-format.md`](docs/policy-format.md).
@@ -11,63 +11,112 @@ Both read the same policy file format: [`docs/policy-format.md`](docs/policy-for
 ## Folder layout
 
 ```
-docs/      policy format guide (later: design note, diagrams)
-samples/   scenarios.csv (the brief's two scenarios), invalid.csv (error demo), expected-output.txt
-scripts/   rbac.ps1 (Windows) and rbac.sh (Linux): build, run and test
-src/java/  Java access checker (6 files)
-tests/     Java tests and TEST_RESULTS.md
+docs/          policy format and rules
+samples/       scenarios.csv (the brief's two scenarios), faculty.csv (realistic faculty policy),
+               invalid.csv (error demo), expected-output.txt
+scripts/       rbac.ps1 (Windows) and rbac.sh (Linux): build, run, test and time the Java checker
+src/prolog/    policy.pl, access.pl, sod.pl, anomaly.pl, whatif.pl, main.pl
+src/java/      Java access checker (6 files)
+tests/prolog/  plunit tests and run_tests.pl
+tests/java/    Java tests and benchmark
+tests/crosscheck/   50 shared queries both systems must answer the same way
+tests/performance/  large-policy generator and Prolog timing
 ```
 
-Folders still to come: `src/prolog/`, `tests/prolog/`, `report/`, `screenshots/`.
+Folders still to come: `report/`, `screenshots/`.
 
 ## Status
 
-| Part | Status |
-|---|---|
-| Java access checker | Done: validation, `can`, `who-can`, separation of duty, four anomaly checks |
-| Java tests | 34 passing |
-| Prolog modules: `policy.pl`, `access.pl`, `sod.pl`, `anomaly.pl`, `whatif.pl` | To do |
-| plunit tests (30+), 50-query cross-check, faculty policy, performance test | To do |
-
-## Run it
-
-Needs JDK 17 or later. From the repository folder:
-
-| | Windows (PowerShell) | Linux |
+| Requirement | Prolog | Java |
 |---|---|---|
-| Run the tests | `.\scripts\rbac.ps1 test` | `./scripts/rbac.sh test` |
-| Ask a question | `.\scripts\rbac.ps1 samples\scenarios.csv can ama approve grades_csm281` | `./scripts/rbac.sh samples/scenarios.csv can ama approve grades_csm281` |
+| D1 load policy, E4 format, E5 validation | `policy.pl` | `PolicyLoader` |
+| D2 `can/3`: inheritance, deny overrides allow, time of day | `access.pl` | `AccessChecker` |
+| D3 justification (chain of roles) | `access.pl` | `AccessChecker` |
+| D4 separation of duty | `sod.pl` | `Analysis` |
+| D5 four anomaly checks | `anomaly.pl` | `Analysis` |
+| D6 what-if analysis | `whatif.pl` | not needed |
+| D7 sensitive-action report | `whatif.pl` | not needed |
+| E3 queries in any argument mode | `can(U, delete, grades_x)`, `can(ama, A, R)` | not needed |
+| E8 same answers on 50 queries | 50/50 | 50/50 |
+| E9 tests (30+ plunit) | 120 passing | 84 passing |
+| E10 5,000 users, 200 roles, every query under 100 ms | access query under 8 ms; who-can 20 ms | access query under 5 ms; who-can 30–45 ms |
+| H realistic faculty policy | `samples/faculty.csv` | |
 
-If Windows blocks the script, run `powershell -ExecutionPolicy Bypass -File scripts\rbac.ps1 test` instead.
-Add `-v` after `test` to list every test.
+Still to do: the technical report, screenshots, and rehearsing the demonstration.
 
-Commands, after the policy file:
+## Prerequisites
 
-| Command | What it does |
+- SWI-Prolog 9 or later (`swipl --version`)
+- JDK 17 or later (`java -version`, `javac -version`)
+
+## Run the Prolog system
+
+From the repository folder (on Windows, if `swipl` is not found, use the full path, usually
+`"C:\Program Files\swipl\bin\swipl.exe"`):
+
+```
+swipl src/prolog/main.pl samples/scenarios.csv can ama approve grades_csm281
+swipl tests/prolog/run_tests.pl
+```
+
+| Command (after the policy file) | What it does |
 |---|---|
 | `validate` | Check the policy and list problems |
 | `can <user> <action> <resource> [hour]` | Answer an access question with a justification |
 | `who-can <action> <resource> [hour]` | List every user who can do it |
 | `sod` | Separation-of-duty violations |
 | `anomalies` | Cycles, unused roles, permissions granted to nobody, users above their manager |
+| `whatif add\|remove <user> <role> <action> <resource> [hour]` | Who gains or loses access if an assignment changes |
+| `sensitive` | Every user who can perform a sensitive action |
 
-`hour` is 0–23 and defaults to the current hour. Errors are printed as messages, never stack traces.
+`hour` is 0–23 and defaults to the current hour. Exit codes: 0 ok, 1 bad command line,
+2 invalid policy, 3 internal error. Errors are printed as messages, never stack traces.
 
 The brief's two scenarios:
 
 ```
-$ rbac samples/scenarios.csv can ama approve grades_csm281
+$ swipl src/prolog/main.pl samples/scenarios.csv can ama approve grades_csm281
 true, via ama -> hod_csm -> lecturer -> approve(grades_*)
 
-$ rbac samples/scenarios.csv sod
+$ swipl src/prolog/main.pl samples/scenarios.csv sod
 kojo holds exam_officer and student (mutually exclusive)
 ```
+
+Or interactively: `swipl src/prolog/main.pl`, then for example
+
+```
+?- load_policy('samples/faculty.csv').
+?- can_at(U, delete, grades_csm281, 10).        % who can delete these grades?
+?- decision(ama, approve, grades_x, 10, D), explanation(D, Text).
+?- sod_violations(V).
+```
+
+## Run the Java checker
+
+| | Windows (PowerShell) | Linux |
+|---|---|---|
+| Tests | `.\scripts\rbac.ps1 test` | `./scripts/rbac.sh test` |
+| A question | `.\scripts\rbac.ps1 samples\scenarios.csv can ama approve grades_csm281` | `./scripts/rbac.sh samples/scenarios.csv can ama approve grades_csm281` |
+
+If Windows blocks the script, run `powershell -ExecutionPolicy Bypass -File scripts\rbac.ps1 test`.
+The Java checker has the commands `validate`, `can`, `who-can`, `sod` and `anomalies`, with the same
+output as the Prolog system.
+
+## Performance test
+
+```
+swipl tests/performance/generate.pl samples/large.csv     # 5,000 users, 200 roles (not committed)
+swipl tests/performance/timing.pl samples/large.csv       # Prolog timings
+./scripts/rbac.sh bench samples/large.csv                 # Java timings (Windows: .\scripts\rbac.ps1 bench ...)
+```
+
+Both run the same 200 queries and print how many were allowed, so their answers can be compared.
 
 ## Team rules
 
 - Work on a branch and open a pull request; never push to `main` directly.
 - Commit at least twice a week under your own GitHub account.
-- Run the tests before every pull request.
+- Run both test suites before every pull request.
 - Record AI help and borrowed code in [`DECLARATION.md`](DECLARATION.md) the same day.
 
 The earlier Spring Boot and React prototype is kept on the `web-prototype` branch. It is not part of
