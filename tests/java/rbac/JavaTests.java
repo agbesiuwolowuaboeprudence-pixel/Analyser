@@ -161,6 +161,32 @@ public final class JavaTests {
         }
     }
 
+    /**
+     * Runs every query in tests/crosscheck/queries.csv against samples/faculty.csv. The Prolog
+     * tests read the same file, so passing both means the two systems give the same answers (E8).
+     */
+    private static void crossCheck() {
+        List<String> lines;
+        try {
+            lines = Files.readAllLines(Path.of("tests/crosscheck/queries.csv"), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            test("Read tests/crosscheck/queries.csv", () -> {
+                throw new AssertionError(e.getMessage());
+            });
+            return;
+        }
+        Setup faculty = setup(PolicyLoader.load(Path.of("samples/faculty.csv")));
+        for (String line : lines) {
+            if (line.isBlank() || line.startsWith("#")) {
+                continue;
+            }
+            List<String> f = PolicyLoader.splitCsv(line);
+            String query = f.get(0) + " " + f.get(1) + " " + f.get(2) + " at " + f.get(3);
+            test(query, () -> equal(f.get(4),
+                    faculty.access().decide(f.get(0), f.get(1), f.get(2), Integer.parseInt(f.get(3))).explain()));
+        }
+    }
+
     // ---------------------------------------------------------------- tests
 
     public static void main(String[] args) {
@@ -301,6 +327,9 @@ public final class JavaTests {
         });
         test("Bad hour gives a message and exit code 1", () ->
                 equal(1, cli("samples/scenarios.csv", "can", "ama", "read", "grades_x", "25")[0]));
+
+        section("Shared queries (E8)");
+        crossCheck();
 
         summary();
         System.exit(failures.isEmpty() ? 0 : 1);

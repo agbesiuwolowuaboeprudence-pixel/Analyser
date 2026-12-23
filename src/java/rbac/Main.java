@@ -15,7 +15,7 @@ public final class Main {
             Usage: rbac <policy-file> <command> [arguments]
 
             Commands:
-              validate                              check the policy files and list problems
+              validate                              check the policy file and list problems
               can <user> <action> <resource> [hour] answer an access question with a justification
               who-can <action> <resource> [hour]    list every user who can do it
               sod                                   list separation-of-duty violations

@@ -74,6 +74,8 @@ public final class RoleGraph {
 
     /**
      * Shortest chain from a user to a role they hold, e.g. {@code [ama, hod_csm, lecturer]}.
+     * Roles are visited in alphabetical order, so among equally short chains the
+     * alphabetically first one is returned (the Prolog version does the same).
      *
      * @param user the user id
      * @param role the target role
@@ -82,7 +84,7 @@ public final class RoleGraph {
     public List<String> pathTo(String user, String role) {
         Map<String, String> parent = new HashMap<>();
         Deque<String> queue = new ArrayDeque<>();
-        for (String r : directRoles(user)) {
+        for (String r : new TreeSet<>(directRoles(user))) {
             if (!parent.containsKey(r)) {
                 parent.put(r, user);
                 queue.add(r);
@@ -99,7 +101,7 @@ public final class RoleGraph {
                 Collections.reverse(path);
                 return path;
             }
-            for (String j : juniors(r)) {
+            for (String j : new TreeSet<>(juniors(r))) {
                 if (!parent.containsKey(j)) {
                     parent.put(j, r);
                     queue.add(j);
