@@ -1,0 +1,42 @@
+# Policy for the two scenarios in the brief (Section F).
+# Format: docs/policy-format.md. One fact per line; lines starting with # are comments.
+
+# users: user, manager (optional)
+user,dean
+user,ama,dean
+user,kojo
+user,efua
+
+# roles
+role,dean
+role,hod_csm
+role,lecturer
+role,exam_officer
+role,student
+
+# inherits: senior role, junior role (the senior gets the junior's permissions)
+inherits,dean,hod_csm
+inherits,hod_csm,lecturer
+
+# assign: user, role
+assign,dean,dean
+assign,ama,hod_csm
+assign,kojo,exam_officer
+assign,kojo,student
+assign,efua,student
+
+# permission: role, action, resource, from_hour, to_hour (hours optional)
+permission,lecturer,approve,grades_*
+permission,lecturer,read,grades_*
+permission,exam_officer,publish,timetable_*,8,17
+permission,student,read,timetable_*
+permission,student,submit,coursework_*
+
+# deny: user or role, action, resource (a deny always beats an allow)
+deny,student,approve,grades_*
+
+# sod: two roles no user may hold together
+sod,exam_officer,student
+
+# sensitive: action, resource for the sensitive-action report
+sensitive,approve,grades_*

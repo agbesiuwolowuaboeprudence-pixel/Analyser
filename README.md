@@ -1,64 +1,74 @@
-<<<<<<< HEAD
-# RBAC Policy Analyser
+# RBAC Policy Analyser (Project 36)
 
-Analyses role-based access control policies (JSON or YAML) and reports findings with
-a severity and a suggested fix.
+Programming Paradigms module, Project 36. The tool loads a university's users, roles, permissions
+and constraints, answers access questions with a justification, and finds policy violations.
 
-## Checks
+- **Main system (logic / declarative):** SWI-Prolog, in `src/prolog/` (not written yet)
+- **Comparison component (imperative):** Java 17, in `src/java/rbac/`, standard library only
 
-| Type | Severity | What it finds |
+Both read the same policy file format: [`docs/policy-format.md`](docs/policy-format.md).
+
+## Folder layout
+
+```
+docs/      policy format guide (later: design note, diagrams)
+samples/   scenarios.csv (the brief's two scenarios), invalid.csv (error demo), expected-output.txt
+scripts/   rbac.ps1 (Windows) and rbac.sh (Linux): build, run and test
+src/java/  Java access checker (6 files)
+tests/     Java tests and TEST_RESULTS.md
+```
+
+Folders still to come: `src/prolog/`, `tests/prolog/`, `report/`, `screenshots/`.
+
+## Status
+
+| Part | Status |
+|---|---|
+| Java access checker | Done: validation, `can`, `who-can`, separation of duty, four anomaly checks |
+| Java tests | 34 passing |
+| Prolog modules: `policy.pl`, `access.pl`, `sod.pl`, `anomaly.pl`, `whatif.pl` | To do |
+| plunit tests (30+), 50-query cross-check, faculty policy, performance test | To do |
+
+## Run it
+
+Needs JDK 17 or later. From the repository folder:
+
+| | Windows (PowerShell) | Linux |
 |---|---|---|
-| `SOD_VIOLATION` | CRITICAL | A user holds mutually exclusive roles (directly or via inheritance) |
-| `PERMISSION_CONFLICT` | HIGH | Same `resource:action` both ALLOWed and DENYed, in one role or across a user's roles |
-| `HIERARCHY_CYCLE` | HIGH | A role inherits from itself |
-| `DANGLING_REFERENCE` | MEDIUM | Assignment/hierarchy points at an unknown user, role or permission |
-| `REDUNDANT_PERMISSION` | MEDIUM | Role grants directly what it already inherits |
-| `DUPLICATE_ROLES` / `ROLE_EXPLOSION` | MEDIUM | Roles with identical effective permissions; far more roles than users |
-| `REDUNDANT_ASSIGNMENT` | LOW | User holds a role directly and via a senior role |
-| `ORPHAN_ROLE` / `UNUSED_PERMISSION` | LOW | Role nobody holds; permission no role has |
-| `ORPHAN_USER` | INFO | User with no roles |
+| Run the tests | `.\scripts\rbac.ps1 test` | `./scripts/rbac.sh test` |
+| Ask a question | `.\scripts\rbac.ps1 samples\scenarios.csv can ama approve grades_csm281` | `./scripts/rbac.sh samples/scenarios.csv can ama approve grades_csm281` |
 
-## Layout
+If Windows blocks the script, run `powershell -ExecutionPolicy Bypass -File scripts\rbac.ps1 test` instead.
+Add `-v` after `test` to list every test.
+
+Commands, after the policy file:
+
+| Command | What it does |
+|---|---|
+| `validate` | Check the policy and list problems |
+| `can <user> <action> <resource> [hour]` | Answer an access question with a justification |
+| `who-can <action> <resource> [hour]` | List every user who can do it |
+| `sod` | Separation-of-duty violations |
+| `anomalies` | Cycles, unused roles, permissions granted to nobody, users above their manager |
+
+`hour` is 0–23 and defaults to the current hour. Errors are printed as messages, never stack traces.
+
+The brief's two scenarios:
 
 ```
-backend/   Java 17 + Spring Boot 3.3
-  domain/model   User, Role, Permission, UserRoleAssignment, PermissionRoleAssignment (ALLOW/DENY),
-                 HierarchyEdge, SodConstraint, Policy
-  parser         JSON/YAML -> Policy
-  engine         PolicyAnalysisEngine + PolicyContext; one class per rule in engine/check
-  service        parse -> analyse
-  controller     POST /api/policies/analyse
-frontend/  React 18 + Vite (upload/paste panel + results)
+$ rbac samples/scenarios.csv can ama approve grades_csm281
+true, via ama -> hod_csm -> lecturer -> approve(grades_*)
+
+$ rbac samples/scenarios.csv sod
+kojo holds exam_officer and student (mutually exclusive)
 ```
 
-To add a rule: implement `Check` in `engine/check` and annotate it `@Component`.
+## Team rules
 
-## Policy format
+- Work on a branch and open a pull request; never push to `main` directly.
+- Commit at least twice a week under your own GitHub account.
+- Run the tests before every pull request.
+- Record AI help and borrowed code in [`DECLARATION.md`](DECLARATION.md) the same day.
 
-```yaml
-users:        [{ id: alice, name: Alice }]
-roles:        [{ id: viewer, name: Viewer }]
-permissions:  [{ id: invoice.read, resource: invoice, action: read }]
-userRoleAssignments:       [{ userId: alice, roleId: viewer }]
-permissionRoleAssignments: [{ roleId: viewer, permissionId: invoice.read, effect: ALLOW }]  # effect defaults to ALLOW
-hierarchy:                 [{ senior: editor, junior: viewer }]   # senior inherits junior
-sodConstraints:            [{ id: sod-1, mutuallyExclusiveRoles: [payer, approver] }]
-```
-
-## Run
-
-```bash
-cd backend  && mvn spring-boot:run     # http://localhost:8080   (mvn test to run tests)
-cd frontend && npm install && npm run dev   # http://localhost:5173, proxies /api -> :8080
-```
-
-API: `POST /api/policies/analyse` with `{ "format": "JSON" | "YAML", "content": "<policy text>" }`
-returns `{ findings: [...], summary: { SEVERITY: count } }`; malformed input returns 400 `{ error }`.
-
-## Next
-- [ ] Decide what to persist, then wire Postgres (see `docker-compose.yml`)
-- [ ] Configurable severities / thresholds
-- [ ] Policy diff (compare two versions)
-=======
-# Analyser
->>>>>>> 39158fb3ed8cd1a76017018ab8ec1916cc485c96
+The earlier Spring Boot and React prototype is kept on the `web-prototype` branch. It is not part of
+the submission, because the brief allows standard libraries only.
