@@ -33,9 +33,11 @@ Example: [`samples/scenarios.csv`](../samples/scenarios.csv).
   user receives at that hour, leaving out any that a deny fully covers.
 - **Sensitive-action report:** a user is listed for a sensitive `action,pattern` when they receive a
   permission for that action whose resource pattern overlaps it, at any hour.
-- **More privileges than their manager:** a user's privileges are the `action(resource)` permissions they
-  receive (time windows ignored, permissions fully covered by a deny left out). A user is reported when
-  they have one their manager lacks.
+- **More privileges than their manager:** a user is reported, with the `action(resource)` permissions
+  responsible, when a permission they receive lets them do something their manager cannot do: at some
+  hour of its window none of the manager's permissions covers its resource pattern, or a deny takes part
+  of it away from the manager but not from the user. A manager with `grades_*` therefore covers a user
+  with `grades_csm281`, but a manager with 8-17 access does not cover a user with all-day access.
 - **Permission granted to nobody:** no user holds its role, or every holder is covered by a deny.
 
 ## Validation
@@ -48,6 +50,7 @@ Every problem is reported with its line number, and the bad line is left out.
 | Undefined user or role, unknown manager, user as their own manager | Error |
 | Hour not a whole number in range, only one hour given, both hours equal | Error |
 | A role mutually exclusive with itself | Error |
+| A deny whose subject is both a user and a role (it would silently apply to both) | Error |
 | Exact duplicate fact (for `sod`, in either order) | Warning, line ignored |
 
 > These rules follow Section 5 of the team plan; the team should confirm them in the design note.

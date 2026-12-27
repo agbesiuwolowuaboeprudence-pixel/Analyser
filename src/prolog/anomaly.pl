@@ -95,14 +95,15 @@ granted_to_nobody(permission(R, A, P, F, T)) :-
 
 %!  above_manager(?User, ?Manager, -Extra) is nondet.
 %
-%   User has privileges (action(pattern) labels) that Manager lacks; Extra lists them.
+%   User can do something Manager cannot (exceeds/3 in access.pl); Extra lists the sorted
+%   action(pattern) labels of the permissions that allow it.
 
 above_manager(U, M, Extra) :-
     user(U),
     manager(U, M),
-    privileges(U, Mine),
-    privileges(M, Theirs),
-    ord_subtract(Mine, Theirs, Extra),
+    findall(L, ( receives(U, Perm), exceeds(U, Perm, M),
+                 Perm = permission(_, A, P, _, _), format(atom(L), "~w(~w)", [A, P]) ), Ls),
+    sort(Ls, Extra),
     Extra \== [].
 
 % --------------------------------------------------------------- messages

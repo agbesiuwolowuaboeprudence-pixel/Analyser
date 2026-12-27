@@ -3,6 +3,7 @@ package rbac;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -77,6 +78,23 @@ public final class PolicyLoader {
 
     private PolicyLoader() {
         FACTS.keySet().forEach(t -> byType.put(t, new ArrayList<>()));
+    }
+
+    /**
+     * Loads the policy file with this name. A name the operating system does not allow
+     * (e.g. {@code a|b.csv} on Windows) is reported like any other missing file.
+     *
+     * @param file the file name typed by the user
+     * @return the policy and the issues found; never null
+     */
+    public static Result load(String file) {
+        try {
+            return load(Path.of(file));
+        } catch (InvalidPathException e) {
+            PolicyLoader l = new PolicyLoader();
+            l.error(0, "Policy file not found: " + file);
+            return l.result();
+        }
     }
 
     /**
@@ -300,6 +318,10 @@ public final class PolicyLoader {
                 error(f.line(), "Deny subject '" + subject + "' is neither a defined user nor a defined role.");
                 continue;
             }
+            if (policy.users.containsKey(subject) && policy.roles.contains(subject)) {
+                error(f.line(), "Deny subject '" + subject + "' is both a user and a role; rename one of them.");
+                continue;
+            }
             Policy.Deny d = new Policy.Deny(subject, f.get(1), f.get(2));
             if (seen.add(d)) {
                 policy.denies.add(d);
@@ -367,16 +389,20 @@ public final class PolicyLoader {
     }
 
     private Integer hour(Fact f, String what, String text, int max) {
-        try {
-            int h = Integer.parseInt(text);
-            if (h >= 0 && h <= max) {
-                return h;
-            }
-        } catch (NumberFormatException ignored) {
-            // reported below
+        Integer h = parseHour(text, max);
+        if (h == null) {
+            error(f.line(), "The " + what + " must be a whole hour from 0 to " + max + ", found '" + text + "'.");
         }
-        error(f.line(), "The " + what + " must be a whole hour from 0 to " + max + ", found '" + text + "'.");
-        return null;
+        return h;
+    }
+
+    /** The hour written in {@code text} using only the digits 0-9, or null when it is not one from 0 to max. */
+    static Integer parseHour(String text, int max) {
+        if (!text.matches("0*[0-9]{1,2}")) { // no signs: Integer.parseInt alone would accept "+5"
+            return null;
+        }
+        int h = Integer.parseInt(text.substring(Math.max(0, text.length() - 2)));
+        return h <= max ? h : null;
     }
 
     private void duplicate(Fact f, String what) {

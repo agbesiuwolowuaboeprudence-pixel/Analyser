@@ -1,6 +1,11 @@
 package rbac;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -39,6 +44,9 @@ public final class AccessChecker {
 
     private final Policy policy;
     private final RoleGraph graph;
+    /** Per user, worked out on first use: the permissions of their roles, and the denies on them. */
+    private final Map<String, List<Policy.Permission>> permissionsOf = new HashMap<>();
+    private final Map<String, List<Policy.Deny>> deniesOf = new HashMap<>();
 
     /**
      * @param policy the loaded policy
@@ -84,33 +92,32 @@ public final class AccessChecker {
     /**
      * Every user who can perform {@code action} on {@code resource} at {@code hour}
      * (the "who can delete grades?" question). The matching permissions and denies are
-     * found once; then each user's roles are checked without building a justification.
+     * found once, then the roles that lead to them; each user then only needs a look at
+     * their directly assigned roles.
      * Gives the same answer as {@link #decide} for each user, much faster on large policies.
      *
      * @return the user ids, sorted
      */
     public Set<String> whoCan(String action, String resource, int hour) {
-        List<Policy.Permission> allows = new java.util.ArrayList<>();
+        List<String> allowed = new ArrayList<>();
         for (Policy.Permission p : policy.permissions) {
             if (p.action().equals(action) && matches(p.resource(), resource) && inWindow(p, hour)) {
-                allows.add(p);
+                allowed.add(p.role());
             }
         }
-        List<Policy.Deny> denies = new java.util.ArrayList<>();
+        Set<String> denied = new HashSet<>(); // users and roles
         for (Policy.Deny d : policy.denies) {
             if (d.action().equals(action) && matches(d.resource(), resource)) {
-                denies.add(d);
+                denied.add(d.subject());
             }
         }
         Set<String> out = new TreeSet<>();
-        if (allows.isEmpty()) {
-            return out;
-        }
+        Set<String> allowRoles = graph.rolesReaching(allowed);
+        Set<String> denyRoles = graph.rolesReaching(denied);
         for (String u : policy.users.keySet()) {
-            Set<String> roles = graph.effectiveRoles(u);
-            boolean allowed = allows.stream().anyMatch(p -> roles.contains(p.role()));
-            boolean denied = denies.stream().anyMatch(d -> d.subject().equals(u) || roles.contains(d.subject()));
-            if (allowed && !denied) {
+            Set<String> direct = graph.directRoles(u);
+            if (!Collections.disjoint(direct, allowRoles) && !denied.contains(u)
+                    && Collections.disjoint(direct, denyRoles)) {
                 out.add(u);
             }
         }
@@ -120,7 +127,8 @@ public final class AccessChecker {
     /**
      * A user's privileges as {@code action(pattern)} labels, ignoring time windows and
      * leaving out any permission that a deny on the user (or one of their roles) fully covers.
-     * Used for the "more privileges than their manager" check.
+     * To compare two users use {@link #exceeds}: labels alone say nothing about wider
+     * patterns, hours or partial denies.
      *
      * @param user the user id
      * @return the privilege labels, sorted
@@ -129,7 +137,7 @@ public final class AccessChecker {
         Set<String> roles = graph.effectiveRoles(user);
         Set<String> out = new TreeSet<>();
         for (Policy.Permission p : policy.permissions) {
-            if (roles.contains(p.role()) && !cancelled(user, roles, p)) {
+            if (roles.contains(p.role()) && !cancelled(user, p.action(), p.resource())) {
                 out.add(p.label());
             }
         }
@@ -145,19 +153,64 @@ public final class AccessChecker {
      * @return true when the user effectively has the permission (time windows ignored)
      */
     public boolean receives(String user, Policy.Permission p) {
-        Set<String> roles = graph.effectiveRoles(user);
-        return roles.contains(p.role()) && !cancelled(user, roles, p);
+        return graph.effectiveRoles(user).contains(p.role()) && !cancelled(user, p.action(), p.resource());
     }
 
-    /** True when a deny that applies to the user covers the whole permission. */
-    private boolean cancelled(String user, Set<String> roles, Policy.Permission p) {
-        for (Policy.Deny d : policy.denies) {
-            boolean applies = d.subject().equals(user) || roles.contains(d.subject());
-            if (applies && d.action().equals(p.action()) && covers(d.resource(), p.resource())) {
+    /**
+     * Does permission {@code p}, which {@code user} receives, give them access that {@code other}
+     * lacks? It does when, at some hour of its window, no permission of {@code other} covers its
+     * resource pattern, or when a deny takes part of it away from {@code other} but not from
+     * {@code user}.
+     *
+     * @param user  a user who receives {@code p}
+     * @param p     the permission to compare
+     * @param other the user to compare with, e.g. the manager
+     * @return true when {@code user} can do something through {@code p} that {@code other} cannot
+     */
+    public boolean exceeds(String user, Policy.Permission p, String other) {
+        List<Policy.Permission> covering = permissionsOf(other).stream()
+                .filter(q -> q.action().equals(p.action()) && covers(q.resource(), p.resource()))
+                .toList();
+        for (int h = 0; h < 24; h++) {
+            int hour = h;
+            if (inWindow(p, hour) && covering.stream().noneMatch(q -> inWindow(q, hour))) {
+                return true;
+            }
+        }
+        for (Policy.Deny d : deniesOf(other)) {
+            if (!d.action().equals(p.action())) {
+                continue;
+            }
+            // Two patterns overlap only when one covers the other; the narrower one is the overlap.
+            String overlap = covers(d.resource(), p.resource()) ? p.resource()
+                    : covers(p.resource(), d.resource()) ? d.resource() : null;
+            if (overlap != null && !cancelled(user, p.action(), overlap)) {
                 return true;
             }
         }
         return false;
+    }
+
+    /** True when a deny that applies to the user covers the whole resource pattern. */
+    private boolean cancelled(String user, String action, String pattern) {
+        for (Policy.Deny d : deniesOf(user)) {
+            if (d.action().equals(action) && covers(d.resource(), pattern)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The permissions of every role the user holds, before any deny. */
+    private List<Policy.Permission> permissionsOf(String user) {
+        return permissionsOf.computeIfAbsent(user, u -> policy.permissions.stream()
+                .filter(p -> graph.effectiveRoles(u).contains(p.role())).toList());
+    }
+
+    /** The denies on the user or on any role they hold. */
+    private List<Policy.Deny> deniesOf(String user) {
+        return deniesOf.computeIfAbsent(user, u -> policy.denies.stream()
+                .filter(d -> d.subject().equals(u) || graph.effectiveRoles(u).contains(d.subject())).toList());
     }
 
     /** Is the hour inside the permission's window? A window such as 22-6 crosses midnight. */

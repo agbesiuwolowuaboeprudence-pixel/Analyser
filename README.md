@@ -38,8 +38,8 @@ Folders still to come: `report/`, `screenshots/`.
 | D7 sensitive-action report | `whatif.pl` | not needed |
 | E3 queries in any argument mode | `can(U, delete, grades_x)`, `can(ama, A, R)` | not needed |
 | E8 same answers on 50 queries | 50/50 | 50/50 |
-| E9 tests (30+ plunit) | 120 passing | 84 passing |
-| E10 5,000 users, 200 roles, every query under 100 ms | access query under 8 ms; who-can 20 ms | access query under 5 ms; who-can 30–45 ms |
+| E9 tests (30+ plunit) | 128 passing | 94 passing |
+| E10 5,000 users, 200 roles, every query under 100 ms | access query under 16 ms; who-can 31–47 ms | access query under 9 ms; who-can 12–15 ms |
 | H realistic faculty policy | `samples/faculty.csv` | |
 
 Still to do: the technical report, screenshots, and rehearsing the demonstration.

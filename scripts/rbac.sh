@@ -10,8 +10,9 @@ javac -d build/classes src/java/rbac/*.java
 if [ "${1:-}" = "test" ] || [ "${1:-}" = "bench" ]; then
   main=rbac.JavaTests; [ "$1" = "bench" ] && main=rbac.Benchmark
   shift
+  sep=:; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) sep=';' ;; esac   # Java on Windows (Git Bash) needs ;
   javac -cp build/classes -d build/test-classes tests/java/rbac/*.java
-  java -cp build/classes:build/test-classes "$main" "$@"
+  java -cp "build/classes${sep}build/test-classes" "$main" "$@"
 else
   java -cp build/classes rbac.Main "$@"
 fi

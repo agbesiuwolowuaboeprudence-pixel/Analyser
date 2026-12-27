@@ -159,6 +159,14 @@ test(deny_subject_must_be_user_or_role) :-
     load_extra("deny,ghost,read,doc\n"),
     issues([error-5-"Deny subject 'ghost' is neither a defined user nor a defined role."]).
 
+test(deny_subject_that_is_both_user_and_role) :-
+    load_extra("role,u1\ndeny,u1,read,doc\n"),
+    issues([error-6-"Deny subject 'u1' is both a user and a role; rename one of them."]).
+
+test(signed_hour) :-
+    load_extra("permission,r1,write,doc,+8,17\n"),
+    issues([error-5-"The from_hour must be a whole hour from 0 to 23, found '+8'."]).
+
 test(sod_with_undefined_role) :-
     load_extra("sod,r1,ghost\n"),
     issues([error-5-"Undefined role 'ghost'."]).

@@ -2,6 +2,7 @@ package rbac;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
@@ -20,7 +21,9 @@ import java.util.TreeSet;
 public final class RoleGraph {
 
     private final Map<String, Set<String>> juniors = new HashMap<>();
+    private final Map<String, Set<String>> seniors = new HashMap<>();
     private final Map<String, Set<String>> directRoles = new LinkedHashMap<>();
+    private final Map<String, Set<String>> effective = new HashMap<>();
     private final Set<String> roles;
     private final Set<String> users;
 
@@ -34,6 +37,7 @@ public final class RoleGraph {
         this.users = policy.users.keySet();
         for (Policy.Edge e : policy.inherits) {
             juniors.computeIfAbsent(e.senior(), k -> new LinkedHashSet<>()).add(e.junior());
+            seniors.computeIfAbsent(e.junior(), k -> new LinkedHashSet<>()).add(e.senior());
         }
         for (String u : users) {
             directRoles.put(u, new LinkedHashSet<>());
@@ -55,18 +59,43 @@ public final class RoleGraph {
 
     /**
      * Every role a user holds, directly or through inheritance. A visited set stops
-     * the traversal from looping forever on a cyclic hierarchy.
+     * the traversal from looping forever on a cyclic hierarchy. Each user's roles are
+     * worked out once and remembered, because the analyses ask for them many times.
      *
      * @param user the user id
-     * @return the user's effective roles
+     * @return the user's effective roles (read-only)
      */
     public Set<String> effectiveRoles(String user) {
+        return effective.computeIfAbsent(user, u -> Collections.unmodifiableSet(findEffectiveRoles(u)));
+    }
+
+    private Set<String> findEffectiveRoles(String user) {
         Set<String> seen = new LinkedHashSet<>();
         Deque<String> queue = new ArrayDeque<>(directRoles(user));
         while (!queue.isEmpty()) {
             String r = queue.poll();
             if (seen.add(r)) {
                 queue.addAll(juniors(r));
+            }
+        }
+        return seen;
+    }
+
+    /**
+     * The given roles plus every role above them: whoever is assigned one of the returned
+     * roles holds at least one of {@code targets}. One walk up the hierarchy answers this
+     * for all users at once.
+     *
+     * @param targets the roles to start from
+     * @return the targets and all their senior roles
+     */
+    public Set<String> rolesReaching(Collection<String> targets) {
+        Set<String> seen = new LinkedHashSet<>();
+        Deque<String> queue = new ArrayDeque<>(targets);
+        while (!queue.isEmpty()) {
+            String r = queue.poll();
+            if (seen.add(r)) {
+                queue.addAll(seniors.getOrDefault(r, Set.of()));
             }
         }
         return seen;
@@ -82,19 +111,19 @@ public final class RoleGraph {
      * @return the chain starting with the user, or an empty list when the user does not hold the role
      */
     public List<String> pathTo(String user, String role) {
+        // A directly assigned role has a null parent. The user is not stored as the parent,
+        // because a user and a role may share a name (user dean with role dean).
         Map<String, String> parent = new HashMap<>();
         Deque<String> queue = new ArrayDeque<>();
         for (String r : new TreeSet<>(directRoles(user))) {
-            if (!parent.containsKey(r)) {
-                parent.put(r, user);
-                queue.add(r);
-            }
+            parent.put(r, null);
+            queue.add(r);
         }
         while (!queue.isEmpty()) {
             String r = queue.poll();
             if (r.equals(role)) {
                 List<String> path = new ArrayList<>();
-                for (String n = r; n != null && !n.equals(user); n = parent.get(n)) {
+                for (String n = r; n != null; n = parent.get(n)) {
                     path.add(n);
                 }
                 path.add(user);
