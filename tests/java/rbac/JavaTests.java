@@ -144,6 +144,12 @@ public final class JavaTests {
         return findings.stream().map(Analysis.Finding::message).toList();
     }
 
+    /** "More privileges than their manager" findings for user u (role e) under boss (role m). */
+    private static List<String> aboveManager(String extra) {
+        Setup s = setup("user,boss\nuser,u,boss\nrole,m\nrole,e\nassign,boss,m\nassign,u,e\n" + extra);
+        return messages(Analysis.aboveManager(s.policy(), s.access()));
+    }
+
     /** Runs Main.run and returns {exit code, stdout, stderr}. */
     private static Object[] cli(String... args) {
         PrintStream out = System.out;
@@ -238,6 +244,15 @@ public final class JavaTests {
         test("Unknown manager is an error", () ->
                 equal("ERROR line 5: Manager 'boss' of user 'u2' is not a defined user.", firstIssue(load("user,u2,boss\n"))));
 
+        test("Signed hour is an error, as in the Prolog system", () ->
+                equal("ERROR line 5: The from_hour must be a whole hour from 0 to 23, found '+8'.",
+                        firstIssue(load("permission,r1,write,doc,+8,17\n"))));
+        test("Deny on a name that is both a user and a role is an error", () ->
+                equal("ERROR line 6: Deny subject 'u1' is both a user and a role; rename one of them.",
+                        firstIssue(load("role,u1\ndeny,u1,read,doc\n"))));
+        test("File name the system does not allow is an error, not an exception", () ->
+                check(PolicyLoader.load("bad\0name.csv").hasErrors(), "expected an error"));
+
         section("Inheritance cycles");
         test("Two-role cycle is reported once with its path", () -> {
             Setup s = setup("role,a\nrole,b\ninherits,a,b\ninherits,b,a\n");
@@ -273,6 +288,20 @@ public final class JavaTests {
             equal(List.of("User 'u2' has privileges their manager 'boss' lacks: read(doc)"),
                     messages(Analysis.aboveManager(s.policy(), s.access())));
         });
+        test("Manager with a wider pattern is not below the user", () ->
+                equal(List.of(), aboveManager("permission,m,read,grades_*\npermission,e,read,grades_csm\n")));
+        test("All-day permission exceeds a manager who has it only 8-17", () ->
+                equal(List.of("User 'u' has privileges their manager 'boss' lacks: write(doc)"),
+                        aboveManager("permission,m,write,doc,8,17\npermission,e,write,doc\n")));
+        test("Two manager windows together cover the user's window", () ->
+                equal(List.of(), aboveManager("permission,m,write,doc,8,12\npermission,m,write,doc,12,17\n"
+                        + "permission,e,write,doc,9,16\n")));
+        test("Partial deny on the manager only is reported", () ->
+                equal(List.of("User 'u' has privileges their manager 'boss' lacks: read(grades_*)"),
+                        aboveManager("permission,m,read,grades_*\npermission,e,read,grades_*\ndeny,m,read,grades_secret_*\n")));
+        test("Partial deny on both the manager and the user is not reported", () ->
+                equal(List.of(), aboveManager("permission,m,read,grades_*\npermission,e,read,grades_*\n"
+                        + "deny,m,read,grades_secret_*\ndeny,u,read,grades_secret_*\n")));
         test("Scenario policy has no anomalies", () -> {
             Setup s = scenarios();
             equal(List.of(), Analysis.anomalies(s.policy(), s.graph(), s.access()));
@@ -305,6 +334,18 @@ public final class JavaTests {
             AccessChecker a = scenarios().access();
             check(a.decide("ama", "read", "grades_x", 10).allowed(), "grades_* matches grades_x");
             check(!a.decide("ama", "read", "exam_grades", 10).allowed(), "grades_* must not match exam_grades");
+        });
+        test("Chain keeps a role that has the same name as the user", () ->
+                equal("true, via dean -> dean -> hod_csm -> lecturer -> approve(grades_*)",
+                        scenarios().access().decide("dean", "approve", "grades_csm281", 10).explain()));
+        test("Who-can agrees with the single decision for every faculty user", () -> {
+            Setup s = setup(PolicyLoader.load(Path.of("samples/faculty.csv")));
+            for (Policy.Permission p : s.policy().permissions) {
+                String resource = p.resource().replace("*", "x");
+                List<String> expected = s.policy().users.keySet().stream()
+                        .filter(u -> s.access().decide(u, p.action(), resource, 10).allowed()).sorted().toList();
+                equal(expected, List.copyOf(s.access().whoCan(p.action(), resource, 10)));
+            }
         });
         test("Who can approve grades", () ->
                 equal("[ama, dean]", scenarios().access().whoCan("approve", "grades_csm281", 10).toString()));

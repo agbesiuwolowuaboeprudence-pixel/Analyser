@@ -96,15 +96,19 @@ public final class Analysis {
         return out;
     }
 
-    /** Users whose privileges are not a subset of their manager's; the extra privileges are listed. */
+    /** Users who can do something their manager cannot (see {@link AccessChecker#exceeds}); the extra privileges are listed. */
     public static List<Finding> aboveManager(Policy policy, AccessChecker access) {
         List<Finding> out = new ArrayList<>();
         for (Map.Entry<String, String> e : policy.users.entrySet()) {
             if (e.getValue() == null) {
                 continue;
             }
-            Set<String> extra = new TreeSet<>(access.privileges(e.getKey()));
-            extra.removeAll(access.privileges(e.getValue()));
+            Set<String> extra = new TreeSet<>();
+            for (Policy.Permission p : policy.permissions) {
+                if (access.receives(e.getKey(), p) && access.exceeds(e.getKey(), p, e.getValue())) {
+                    extra.add(p.label());
+                }
+            }
             if (!extra.isEmpty()) {
                 out.add(new Finding("MORE_PRIVILEGES_THAN_MANAGER", List.of(e.getKey(), e.getValue()),
                         "User '" + e.getKey() + "' has privileges their manager '" + e.getValue() + "' lacks: "

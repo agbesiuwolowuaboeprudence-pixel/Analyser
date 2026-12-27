@@ -1,6 +1,5 @@
 package rbac;
 
-import java.nio.file.Path;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Set;
@@ -49,7 +48,7 @@ public final class Main {
             System.err.println(USAGE);
             return 1;
         }
-        PolicyLoader.Result loaded = PolicyLoader.load(Path.of(args[0]));
+        PolicyLoader.Result loaded = PolicyLoader.load(args[0]);
         for (PolicyLoader.Issue i : loaded.issues()) {
             System.err.println(i);
         }
@@ -125,16 +124,11 @@ public final class Main {
         if (args.length <= index) {
             return LocalTime.now().getHour();
         }
-        try {
-            int h = Integer.parseInt(args[index]);
-            if (h >= 0 && h <= 23) {
-                return h;
-            }
-        } catch (NumberFormatException ignored) {
-            // reported below
+        Integer h = PolicyLoader.parseHour(args[index], 23);
+        if (h == null) {
+            System.err.println("Hour must be a whole number from 0 to 23, found '" + args[index] + "'.");
         }
-        System.err.println("Hour must be a whole number from 0 to 23, found '" + args[index] + "'.");
-        return null;
+        return h;
     }
 
     private static int usage(String problem) {

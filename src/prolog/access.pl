@@ -24,6 +24,7 @@
             who_can/4,              % +Action, +Resource, +Hour, -Users
             receives/2,             % +User, ?PermissionFact
             privileges/2,           % +User, -Labels
+            exceeds/3,              % +User, +PermissionFact, +OtherUser
             matches/2,              % +Pattern, +Resource
             covers/2,               % +OuterPattern, +InnerPattern
             overlaps/2,             % +Pattern1, +Pattern2
@@ -220,8 +221,8 @@ action_for(A, Res) :-
 
 denied_pattern(U, A, P) :-
     deny(S, A, DP),
-    ( S == U ; holds(U, S) ),
-    covers(DP, P), !.
+    covers(DP, P),
+    ( S == U ; holds(U, S) ), !.
 
 %!  who_can(+Action, +Resource, +Hour, -Users) is det.
 %
@@ -249,8 +250,8 @@ denied(A, Res, U) :-
 %   fully covers it. Time windows are ignored. Permission is a permission/5 term.
 
 receives(U, permission(R, A, P, F, T)) :-
+    holds(U, R),                            % roles first: one table per user, not per user and role
     permission(R, A, P, F, T),
-    holds(U, R),
     \+ denied_pattern(U, A, P).
 
 %!  privileges(+User, -Labels) is det.
@@ -260,3 +261,26 @@ receives(U, permission(R, A, P, F, T)) :-
 privileges(U, Labels) :-
     findall(L, ( receives(U, permission(_, A, P, _, _)), format(atom(L), "~w(~w)", [A, P]) ), Ls),
     sort(Ls, Labels).
+
+%!  exceeds(+User, +Permission, +Other) is semidet.
+%
+%   Permission, which User receives, gives User access that Other lacks: at some hour of
+%   its window no permission of Other covers its resource pattern, or a deny takes part of
+%   it away from Other but not from User.
+
+exceeds(_, permission(_, A, P, F, T), Other) :-
+    findall(F2-T2, ( holds(Other, R), permission(R, A, Q, F2, T2), covers(Q, P) ), Windows),
+    between(0, 23, Hour),
+    in_window(F, T, Hour),
+    \+ ( member(F2-T2, Windows), in_window(F2, T2, Hour) ), !.
+exceeds(U, permission(_, A, P, _, _), Other) :-
+    ( S = Other ; holds(Other, S) ),
+    deny(S, A, D),
+    common(D, P, Overlap),
+    \+ denied_pattern(U, A, Overlap), !.
+
+%   Two patterns overlap only when one covers the other; the narrower one is the overlap.
+common(P1, P2, Overlap) :-
+    (   covers(P1, P2) -> Overlap = P2
+    ;   covers(P2, P1) -> Overlap = P1
+    ).

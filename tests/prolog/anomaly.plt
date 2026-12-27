@@ -48,6 +48,33 @@ permission,r1,read,doc\npermission,r2,write,doc\n"),
     above_manager(u, boss, Extra),
     assertion(Extra == ['read(doc)']).
 
+%   u (role e) works for boss (role m).
+extra(Text, Extra) :-
+    string_concat("user,boss\nuser,u,boss\nrole,m\nrole,e\nassign,boss,m\nassign,u,e\n", Text, All),
+    load_text(All),
+    policy_valid,
+    ( above_manager(u, boss, Extra) -> true ; Extra = [] ).
+
+test(manager_with_a_wider_pattern) :-
+    extra("permission,m,read,grades_*\npermission,e,read,grades_csm\n", X),
+    assertion(X == []).
+
+test(all_day_exceeds_a_timed_manager) :-
+    extra("permission,m,write,doc,8,17\npermission,e,write,doc\n", X),
+    assertion(X == ['write(doc)']).
+
+test(two_manager_windows_together_cover) :-
+    extra("permission,m,write,doc,8,12\npermission,m,write,doc,12,17\npermission,e,write,doc,9,16\n", X),
+    assertion(X == []).
+
+test(partial_deny_on_the_manager_only) :-
+    extra("permission,m,read,grades_*\npermission,e,read,grades_*\ndeny,m,read,grades_secret_*\n", X),
+    assertion(X == ['read(grades_*)']).
+
+test(partial_deny_on_both) :-
+    extra("permission,m,read,grades_*\npermission,e,read,grades_*\ndeny,m,read,grades_secret_*\ndeny,u,read,grades_secret_*\n", X),
+    assertion(X == []).
+
 test(scenarios_have_no_anomalies) :-
     load_policy('samples/scenarios.csv'),
     anomalies([]).

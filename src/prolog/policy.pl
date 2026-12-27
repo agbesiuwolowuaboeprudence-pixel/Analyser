@@ -213,7 +213,10 @@ valid_fact(deny, N, [S, A, Res], deny(S, A, Res)) :-
     non_empty(N, subject, S),
     non_empty(N, action, A),
     non_empty(N, resource, Res),
-    (   ( user(S) ; role(S) )
+    (   user(S), role(S)
+    ->  report(N, "Deny subject '~w' is both a user and a role; rename one of them.", [S]),
+        fail
+    ;   ( user(S) ; role(S) )
     ->  true
     ;   report(N, "Deny subject '~w' is neither a defined user nor a defined role.", [S]),
         fail

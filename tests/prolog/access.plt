@@ -53,6 +53,11 @@ test(equal_chains_go_to_the_alphabetically_first) :-
     explain(u, read, doc, 10, T),
     assertion(T == "true, via u -> a -> x -> read(doc)").
 
+test(chain_keeps_a_role_named_like_the_user) :-
+    scenarios,
+    explain(dean, approve, grades_csm281, 10, T),
+    assertion(T == "true, via dean -> dean -> hod_csm -> lecturer -> approve(grades_*)").
+
 % -------------------------------------------------------- deny precedence
 
 test(deny_on_role_beats_allow) :-
