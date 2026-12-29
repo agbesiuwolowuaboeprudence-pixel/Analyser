@@ -14,7 +14,10 @@ Both read the same policy file format: [`docs/policy-format.md`](docs/policy-for
 docs/          policy format and rules
 samples/       scenarios.csv (the brief's two scenarios), faculty.csv (realistic faculty policy),
                invalid.csv (error demo), expected-output.txt
-scripts/       rbac.ps1 (Windows) and rbac.sh (Linux): build, run, test and time the Java checker
+scripts/       rbac.ps1 / rbac.sh: build, run, test and time the Java checker
+               package.ps1 / package.sh: check the submission and build the ZIP
+screenshots/   annotated captures of the demo runs (C2)
+report/        report.pdf, the technical report (added before submission)
 src/prolog/    policy.pl, access.pl, sod.pl, anomaly.pl, whatif.pl, main.pl
 src/java/      Java access checker (6 files)
 tests/prolog/  plunit tests and run_tests.pl
@@ -23,7 +26,6 @@ tests/crosscheck/   50 shared queries both systems must answer the same way
 tests/performance/  large-policy generator and Prolog timing
 ```
 
-Folders still to come: `report/`, `screenshots/`.
 
 ## Status
 
@@ -42,7 +44,7 @@ Folders still to come: `report/`, `screenshots/`.
 | E10 5,000 users, 200 roles, every query under 100 ms | access query under 16 ms; who-can 31–47 ms | access query under 9 ms; who-can 12–15 ms |
 | H realistic faculty policy | `samples/faculty.csv` | |
 
-Still to do: the technical report, screenshots, and rehearsing the demonstration.
+Still to do: the technical report (`report/report.pdf`), the Member column of `DECLARATION.md`, and rehearsing the demonstration.
 
 ## Prerequisites
 
@@ -95,8 +97,8 @@ Or interactively: `swipl src/prolog/main.pl`, then for example
 
 | | Windows (PowerShell) | Linux |
 |---|---|---|
-| Tests | `.\scripts\rbac.ps1 test` | `./scripts/rbac.sh test` |
-| A question | `.\scripts\rbac.ps1 samples\scenarios.csv can ama approve grades_csm281` | `./scripts/rbac.sh samples/scenarios.csv can ama approve grades_csm281` |
+| Tests | `.\scripts\rbac.ps1 test` | `bash scripts/rbac.sh test` |
+| A question | `.\scripts\rbac.ps1 samples\scenarios.csv can ama approve grades_csm281` | `bash scripts/rbac.sh samples/scenarios.csv can ama approve grades_csm281` |
 
 If Windows blocks the script, run `powershell -ExecutionPolicy Bypass -File scripts\rbac.ps1 test`.
 The Java checker has the commands `validate`, `can`, `who-can`, `sod` and `anomalies`, with the same
@@ -107,10 +109,34 @@ output as the Prolog system.
 ```
 swipl tests/performance/generate.pl samples/large.csv     # 5,000 users, 200 roles (not committed)
 swipl tests/performance/timing.pl samples/large.csv       # Prolog timings
-./scripts/rbac.sh bench samples/large.csv                 # Java timings (Windows: .\scripts\rbac.ps1 bench ...)
+bash scripts/rbac.sh bench samples/large.csv              # Java timings (Windows: .\scripts\rbac.ps1 bench ...)
 ```
 
 Both run the same 200 queries and print how many were allowed, so their answers can be compared.
+
+## Build the submission ZIP
+
+When `report/report.pdf` exists and every row of `DECLARATION.md` names its member:
+
+| Windows (PowerShell) | Linux |
+|---|---|
+| `.\scripts\package.ps1 <StudentID>` | `bash scripts/package.sh <StudentID>` |
+
+The script writes `git-log.txt`, checks every item brief C2 requires, and builds
+`dist/PP2026_<StudentID>_P36.zip` from the files tracked by Git (no build output or generated
+test data). If anything is missing it lists it and builds nothing.
+
+## Screenshots
+
+| File | Shows |
+|---|---|
+| `01-scenario-1-access-with-justification.png` | Brief Scenario 1 (D2, D3) |
+| `02-scenario-2-separation-of-duty.png` | Brief Scenario 2 and deny precedence (D4) |
+| `03-faculty-anomalies-whatif-sensitive.png` | Anomalies, what-if, sensitive actions (D5–D7) |
+| `04-invalid-input-error-handling.png` | Error messages and exit codes (E5) |
+| `05-prolog-test-suite.png` | 128 plunit tests (E9) |
+| `06-java-same-input-and-tests.png` | Java on the same input, 94 tests (E8) |
+| `07-performance-5000-users.png` | Timings on 5,000 users and 200 roles (E10) |
 
 ## Team rules
 
