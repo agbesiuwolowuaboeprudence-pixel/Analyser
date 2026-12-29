@@ -18,3 +18,7 @@ Thumbs.db
 
 # Generated large policy for performance tests (re-create with the generator)
 samples/large*.csv
+
+# Submission packaging output
+git-log.txt
+dist/
