@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RBAC Policy Analyser — Project 36 Technical Report</title>
+<meta name="author" content="Azumah Manasseh Asiwomeh and team">
+<meta name="description" content="Technical report for Programming Paradigms Project 36: an RBAC policy analyser in Prolog with a Java comparison checker.">
+<style>
+  @page {
+    size: A4;
+    margin: 20mm 17mm 20mm 17mm;
+    @top-center {
+      content: "RBAC Policy Analyser — Project 36 Technical Report";
+      font-family: "DejaVu Sans", sans-serif;
+      font-size: 8pt;
+      color: #64748b;
+      border-bottom: 0.4pt solid #cbd5e1;
+      width: 100%;
+      padding-bottom: 2mm;
+    }
+    @bottom-left {
+      content: "Programming Paradigms · Project 36";
+      font-family: "DejaVu Sans", sans-serif;
+      font-size: 7.5pt;
+      color: #64748b;
+    }
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-family: "DejaVu Sans", sans-serif;
+      font-size: 7.5pt;
+      color: #64748b;
+    }
+  }
+  @page cover {
+    margin: 0;
+    @top-center { content: none; }
+    @bottom-left { content: none; }
+    @bottom-right { content: none; }
+  }
+
+  :root {
+    --ink: #0f172a;
+    --muted: #475569;
+    --line: #cbd5e1;
+    --soft: #f8fafc;
+    --prolog: #b45309;
+    --prolog-bg: #fffbeb;
+    --java: #1d4ed8;
+    --java-bg: #eff6ff;
+    --green: #15803d;
+    --green-bg: #f0fdf4;
+  }
+
+  * { box-sizing: border-box; }
+  html { font-family: "DejaVu Serif", Georgia, serif; font-size: 10pt; color: var(--ink); line-height: 1.38; }
+  body { margin: 0; }
+  h1, h2, h3, h4, .sans, table, figcaption, .callout, .kicker, .toc, .cover, .meta, .tag {
+    font-family: "DejaVu Sans", sans-serif;
+  }
+  h1, h2, h3 { color: #0f172a; line-height: 1.2; }
+  h2 {
+    font-size: 15pt;
+    margin: 0 0 3.5mm;
+    padding-bottom: 1.6mm;
+    border-bottom: 1.2pt solid var(--java);
+    break-after: avoid;
+  }
+  h3 { font-size: 11.5pt; margin: 5mm 0 1.6mm; color: #1e3a8a; break-after: avoid; }
+  h4 { font-size: 10pt; margin: 3.5mm 0 1mm; color: #334155; break-after: avoid; }
+  p { margin: 0 0 2.5mm; text-align: justify; }
+  ul, ol { margin: 0 0 2.5mm; padding-left: 5.5mm; }
+  li { margin-bottom: 1.1mm; }
+  a { color: #1d4ed8; text-decoration: none; }
+  code, .mono {
+    font-family: "DejaVu Sans Mono", monospace;
+    font-size: 8.5pt;
+    background: #f1f5f9;
+    padding: 0.4mm 0.9mm;
+    border-radius: 1.2mm;
+  }
+  pre {
+    font-family: "DejaVu Sans Mono", monospace;
+    font-size: 7.9pt;
+    line-height: 1.42;
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 3mm 3.5mm;
+    border-radius: 2mm;
+    margin: 2mm 0 3mm;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    break-inside: avoid;
+  }
+  pre.light {
+    background: #f1f5f9;
+    color: #0f172a;
+    border: 0.5pt solid var(--line);
+  }
+  pre .c { color: #94a3b8; }
+  pre .ok { color: #86efac; }
+  pre .warn { color: #fcd34d; }
+
+  /* cover */
+  .cover {
+    page: cover;
+    height: 297mm;
+    position: relative;
+    background: linear-gradient(135deg, #0f172a 0%, #172554 55%, #1e3a8a 100%);
+    color: #e2e8f0;
+    padding: 32mm 20mm 20mm;
+    overflow: hidden;
+  }
+  .cover .accent {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 7mm;
+    height: 297mm;
+    background: #f59e0b;
+  }
+  .cover .inner {
+    position: relative;
+  }
+  .cover .kicker {
+    font-size: 9pt;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #fbbf24;
+    font-weight: bold;
+    margin-bottom: 7mm;
+  }
+  .cover h1 {
+    color: #ffffff;
+    font-size: 34pt;
+    margin: 0 0 4mm;
+    line-height: 1.08;
+    letter-spacing: -0.01em;
+  }
+  .cover .subtitle {
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 15pt;
+    color: #bfdbfe;
+    font-weight: normal;
+    margin-bottom: 9mm;
+    line-height: 1.3;
+  }
+  .cover .rule {
+    width: 38mm;
+    height: 1.4mm;
+    background: #f59e0b;
+    margin-bottom: 8mm;
+  }
+  .cover .abstract {
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 10.3pt;
+    line-height: 1.55;
+    color: #e2e8f0;
+    max-width: 155mm;
+  }
+  .cover .lower {
+    position: relative;
+    margin-top: 12mm;
+    padding-top: 6mm;
+    border-top: 0.6pt solid #475569;
+    color: #e2e8f0;
+    font-family: "DejaVu Sans", sans-serif;
+  }
+  .cover .lower .grid {
+    display: table;
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 2.2mm;
+  }
+  .cover .lower .row { display: table-row; }
+  .cover .lower .k, .cover .lower .v { display: table-cell; vertical-align: top; padding: 0.9mm 0; }
+  .cover .lower .k { width: 39mm; font-size: 8.2pt; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; font-weight: bold; padding-top: 1.8mm; }
+  .cover .lower .v { font-size: 10pt; color: #f1f5f9; line-height: 1.45; }
+  .cover .lower .v .mono { background: #1e293b; color: #e2e8f0; }
+  .cover .pill {
+    display: inline-block;
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 8pt;
+    font-weight: bold;
+    padding: 1.2mm 2.8mm;
+    border-radius: 10mm;
+    margin-right: 2mm;
+    margin-bottom: 1.5mm;
+  }
+  .cover .pill.p { background: #fef3c7; color: #92400e; }
+  .cover .pill.j { background: #dbeafe; color: #1e3a8a; }
+  .cover .pill.g { background: #dcfce7; color: #166534; }
+  .cover .foot {
+    position: absolute;
+    bottom: 14mm;
+    left: 20mm;
+    right: 20mm;
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 8pt;
+    color: #94a3b8;
+    border-top: 0.5pt solid #475569;
+    padding-top: 3mm;
+    display: table;
+    width: 170mm;
+  }
+  .cover .foot .l { display: table-cell; text-align: left; }
+  .cover .foot .r { display: table-cell; text-align: right; }
+
+  /* table of contents */
+  .toc-page { break-after: page; }
+  .toc-title { font-size: 18pt; margin: 4mm 0 7mm; color: #0f172a; }
+  .toc { font-size: 9.5pt; }
+  .toc div.l1 { margin-top: 1.8mm; font-weight: bold; }
+  .toc div.l2 { margin-left: 7mm; font-weight: normal; color: #334155; margin-top: 0.5mm; }
+  .toc a { color: inherit; }
+  .toc a::after {
+    content: target-counter(attr(href), page);
+    float: right;
+    font-weight: normal;
+    color: #475569;
+  }
+  .toc .dots { border-bottom: 0.4pt dotted #94a3b8; }
+
+  /* body sections */
+  .section { break-before: page; }
+  .section.first { break-before: auto; }
+  .kicker {
+    font-size: 8pt;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--java);
+    font-weight: bold;
+    margin-bottom: 1.5mm;
+  }
+  .lead { font-size: 10.5pt; color: #334155; }
+  .small { font-size: 8.5pt; color: var(--muted); }
+  .muted { color: var(--muted); }
+  .center { text-align: center; }
+  .avoid { break-inside: avoid; }
+  .page-break { break-before: page; }
+
+  .callout {
+    border-left: 1.4mm solid #f59e0b;
+    background: #fffbeb;
+    padding: 2.8mm 3.5mm;
+    margin: 3mm 0;
+    font-size: 9pt;
+    border-radius: 0 1.5mm 1.5mm 0;
+    break-inside: avoid;
+  }
+  .callout.blue { border-left-color: #2563eb; background: #eff6ff; }
+  .callout.green { border-left-color: #16a34a; background: #f0fdf4; }
+  .callout strong { font-size: 9pt; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.3pt;
+    line-height: 1.32;
+    margin: 2.5mm 0 4mm;
+    break-inside: auto;
+  }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  th {
+    text-align: left;
+    background: #1e293b;
+    color: #ffffff;
+    font-weight: bold;
+    padding: 1.8mm 2mm;
+    border: 0.4pt solid #1e293b;
+  }
+  td {
+    padding: 1.5mm 2mm;
+    border: 0.4pt solid #cbd5e1;
+    vertical-align: top;
+  }
+  tbody tr:nth-child(even) td { background: #f8fafc; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  td.center, th.center { text-align: center; }
+  .tag {
+    display: inline-block;
+    font-size: 7pt;
+    font-weight: bold;
+    padding: 0.5mm 1.6mm;
+    border-radius: 1mm;
+    white-space: nowrap;
+  }
+  .tag.pass { background: #dcfce7; color: #166534; }
+  .tag.done { background: #dbeafe; color: #1e3a8a; }
+  .tag.prolog { background: #fef3c7; color: #92400e; }
+  .tag.java { background: #dbeafe; color: #1e3a8a; }
+
+  figure {
+    margin: 3.5mm 0 4mm;
+    break-inside: avoid;
+  }
+  figure img {
+    display: block;
+    width: 100%;
+    border: 0.5pt solid #cbd5e1;
+    border-radius: 1.5mm;
+    background: #ffffff;
+  }
+  figure img.shot { border: 0.6pt solid #94a3b8; }
+  figcaption {
+    font-size: 8pt;
+    color: #475569;
+    margin-top: 1.4mm;
+    line-height: 1.35;
+  }
+  figcaption strong { color: #0f172a; }
+
+  .two-col {
+    display: table;
+    width: 100%;
+    border-spacing: 3mm 0;
+    margin-left: -3mm;
+    margin-right: -3mm;
+  }
+  .two-col > div { display: table-cell; width: 50%; vertical-align: top; }
+  .two-col p, .two-col li { text-align: left; }
+  .card {
+    border: 0.5pt solid var(--line);
+    border-radius: 2mm;
+    padding: 3mm 3.5mm;
+    background: #ffffff;
+    break-inside: avoid;
+  }
+  .card h4 { margin-top: 0; }
+  .card.prolog { border-top: 1.6mm solid #d97706; background: #fffdf7; }
+  .card.java { border-top: 1.6mm solid #2563eb; background: #fbfdff; }
+
+  .kv { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
+  .kv td { border: none; padding: 1mm 1.5mm; background: transparent !important; }
+  .kv td:first-child { width: 30mm; color: #64748b; font-weight: bold; font-size: 7.8pt; text-transform: uppercase; letter-spacing: 0.04em; }
+
+  .cover, .toc-page { page-break-after: always; }
+  .toc-page { break-after: page; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ COVER -->
+<section class="cover">
+  <div class="accent"></div>
+  <div class="inner">
+    <div class="kicker">Programming Paradigms · Project 36 · Technical Report</div>
+    <h1>RBAC Policy<br>Analyser</h1>
+    <div class="subtitle">Explainable access decisions, policy analysis and what-if reasoning in Prolog, with a Java comparison checker</div>
+    <div class="rule"></div>
+    <div class="abstract">
+      A university access-control policy is loaded from a single CSV file, validated with precise line-level
+      diagnostics, and analysed for access decisions, separation-of-duty conflicts, inheritance cycles,
+      unused roles, permissions granted to nobody, users with more privileges than their manager,
+      what-if assignment changes and sensitive actions. The main system is declarative SWI-Prolog; an
+      independent imperative Java 17 implementation answers the same shared queries and is used to
+      compare the two paradigms.
+    </div>
+  </div>
+  <div class="lower">
+    <div class="grid">
+      <div class="row"><div class="k">Deliverables</div><div class="v">
+        <span class="pill p">Prolog main system</span><span class="pill j">Java comparison checker</span><span class="pill g">Report + demo runbook</span>
+      </div></div>
+      <div class="row"><div class="k">Team contributors</div><div class="v">Prudence Agbesiuwolowuaboe · Reginald Selasi Alifui · Samuel Danyo · Azumah Manasseh Asiwomeh</div></div>
+      <div class="row"><div class="k">Repository</div><div class="v">github.com/agbesiuwolowuaboeprudence-pixel/Analyser</div></div>
+      <div class="row"><div class="k">Date / revision</div><div class="v">30 December 2026 · main at <span class="mono">0e9dbb5</span> with report and demo deliverables added on a feature branch</div></div>
+      <div class="row"><div class="k">Evidence</div><div class="v">128 Prolog tests · 94 Java tests · 50/50 shared queries · 5,000-user performance policy · annotated screenshots 01–07</div></div>
+    </div>
+  </div>
+  <div class="foot">
+    <div class="l">Programming Paradigms module · Project 36</div>
+    <div class="r">Standard libraries only · SWI-Prolog 9+ · JDK 17+</div>
+  </div>
+</section>
+
+<!-- ============================================================ TOC -->
+<section class="toc-page">
+  <div class="kicker">Contents</div>
+  <div class="toc-title sans">Table of contents</div>
+  <div class="toc">
+    <div class="l1"><a href="#s1">1&nbsp;&nbsp;Introduction and project scope</a></div>
+    <div class="l1"><a href="#s2">2&nbsp;&nbsp;Requirements, policy model and design decisions</a></div>
+    <div class="l2"><a href="#s2-1">2.1 Policy format and facts</a></div>
+    <div class="l2"><a href="#s2-2">2.2 Decision rules and validation contract</a></div>
+    <div class="l2"><a href="#s2-3">2.3 Engineering and paradigm choices</a></div>
+    <div class="l1"><a href="#s3">3&nbsp;&nbsp;Architecture and implementation</a></div>
+    <div class="l2"><a href="#s3-1">3.1 Repository architecture</a></div>
+    <div class="l2"><a href="#s3-2">3.2 Prolog main system</a></div>
+    <div class="l2"><a href="#s3-3">3.3 Java comparison checker</a></div>
+    <div class="l2"><a href="#s3-4">3.4 CLI contract and error handling</a></div>
+    <div class="l1"><a href="#s4">4&nbsp;&nbsp;Correctness and verification</a></div>
+    <div class="l2"><a href="#s4-1">4.1 Test suites</a></div>
+    <div class="l2"><a href="#s4-2">4.2 Cross-system agreement</a></div>
+    <div class="l2"><a href="#s4-3">4.3 Edge cases and requirements coverage</a></div>
+    <div class="l1"><a href="#s5">5&nbsp;&nbsp;Performance evaluation (E10)</a></div>
+    <div class="l1"><a href="#s6">6&nbsp;&nbsp;Demonstration plan and rehearsal</a></div>
+    <div class="l1"><a href="#s7">7&nbsp;&nbsp;Team contributions, AI declaration and academic integrity</a></div>
+    <div class="l1"><a href="#s8">8&nbsp;&nbsp;Limitations, future work and conclusion</a></div>
+    <div class="l1"><a href="#sa">Appendix A&nbsp;&nbsp;Command reference</a></div>
+    <div class="l1"><a href="#sb">Appendix B&nbsp;&nbsp;Annotated evidence screenshots</a></div>
+  </div>
+
+  <div class="callout blue" style="margin-top:12mm">
+    <strong>How to read this report.</strong> Section 2 defines the shared contract; Sections 3–5 describe and
+    evaluate the two implementations; Section 6 is the rehearsal runbook anchor; appendices list commands and
+    the annotated screenshots required for brief C2. All results quoted here were produced by the tracked test
+    and benchmark tools; the verification environment and rerun evidence are in <span class="mono">tests/TEST_RESULTS.md</span>.
+  </div>
+
+  <div class="card" style="margin-top:6mm">
+    <h4>At a glance</h4>
+    <table class="kv">
+      <tr><td>Prolog</td><td>6 modules, 1,042 lines; tabled closure, proof terms, shortest-chain explanations, 128 plunit tests</td></tr>
+      <tr><td>Java</td><td>6 classes, 1,311 lines; standard library only, 94 tests, 50 shared queries</td></tr>
+      <tr><td>Performance</td><td>5,000 users / 200 roles / 600 permissions; every query far below the 100 ms limit in both systems</td></tr>
+      <tr><td>Status</td><td>D1–D7, E1–E10 and H implemented; report, declaration and rehearsal pack added 30 Dec 2026</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============================================================ 1 -->
+<section class="section first" id="s1">
+  <div class="kicker">Section 1</div>
+  <h2>Introduction and project scope</h2>
+  <p class="lead">
+    Role-based access control (RBAC) is simple to state and subtle to implement correctly. A user is assigned
+    roles; roles inherit other roles; permissions apply to actions and resource patterns; explicit denies
+    override allows; some permissions apply only during working hours; and separation-of-duty rules forbid
+    certain role combinations. A useful policy analyser must not only answer “can this user do this?” but also
+    explain the answer and detect policy defects before they cause a security incident.
+  </p>
+  <p>
+    Project 36 asks for exactly that tool. The main system is written in a logic/declarative language
+    (SWI-Prolog) and a comparison component is written in an imperative language (Java 17). Both read the same
+    single-file CSV policy format and must agree on the shared access queries. The Prolog system additionally
+    provides what-if analysis and a sensitive-action report. The project is assessed through deliverables
+    D1–D7 (loading, access decisions, justification, separation of duty, four anomaly checks, what-if,
+    sensitive actions), engineering requirements E1–E10 (recursive rules, tabling, modes, queries, tests,
+    cross-system agreement, performance), a realistic faculty policy (H), and submission requirements C2/C3.
+  </p>
+  <div class="two-col">
+    <div>
+      <div class="card prolog">
+        <h4>Main system · SWI-Prolog</h4>
+        <p class="small" style="margin-bottom:0">
+          A declarative model of the policy: dynamic facts loaded from CSV, tabled transitive closure for
+          role inheritance, proof terms for explanations, negation as failure for anomaly checks, and a
+          small command-line entry point.
+        </p>
+      </div>
+    </div>
+    <div>
+      <div class="card java">
+        <h4>Comparison checker · Java 17</h4>
+        <p class="small" style="margin-bottom:0">
+          An imperative implementation of the shared contract using explicit graph structures, breadth-first
+          search, Tarjan strongly connected components, caching and precomputed role sets, with a hand-written
+          test harness using only the standard library.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <h3>Objectives and success criteria</h3>
+  <ul>
+    <li><strong>Correct, explainable decisions:</strong> every access question returns a decision and the shortest
+      chain of roles that justifies it, including deny precedence and time windows (D2, D3).</li>
+    <li><strong>Policy hygiene:</strong> find separation-of-duty violations, inheritance cycles, unused roles,
+      permissions granted to nobody, and users with privileges their manager lacks (D4, D5).</li>
+    <li><strong>Forward-looking analysis:</strong> simulate adding or removing a role assignment and list who
+      gains or loses access; report every holder of a sensitive action (D6, D7).</li>
+    <li><strong>Paradigm comparison:</strong> implement the shared query contract independently in Java and prove
+      agreement on 50 shared queries and edge cases (E8).</li>
+    <li><strong>Engineering quality:</strong> 30+ Prolog tests and Java tests, robust validation with line
+      numbers, deterministic output, clean exit codes, and performance under 100 ms per query on 5,000 users
+      and 200 roles (E5, E9, E10).</li>
+  </ul>
+  <p>
+    The technical report documents the design and evidence; the demonstration runbook in
+    <span class="mono">docs/demo-script.md</span> turns the deliverables into a timed live walkthrough, with
+    fallback screenshots if a tool is unavailable on the presentation machine.
+  </p>
+</section>
+
+<!-- ============================================================ 2 -->
+<section class="section" id="s2">
+  <div class="kicker">Section 2</div>
+  <h2>Requirements, policy model and design decisions</h2>
+  <p class="lead">
+    Both implementations are driven by one human-readable policy file. The format and every semantic rule are
+    documented in <span class="mono">docs/policy-format.md</span>; this section summarises the contract that both
+    systems implement.
+  </p>
+
+  <h3 id="s2-1">2.1 Policy format and facts</h3>
+  <p>
+    A policy is one CSV file with one fact per line. Blank lines and lines starting with <span class="mono">#</span>
+    are ignored, values may be quoted, and facts may appear in any order. The loader processes lines in two
+    passes — first parse shape, then resolve and assert facts by type — so a user or role may be referenced
+    before its declaration line. The fact types are:
+  </p>
+  <table>
+    <thead>
+      <tr><th style="width:19%">Fact</th><th style="width:30%">Values</th><th>Meaning</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><span class="mono">user</span></td><td>user, manager (optional)</td><td>Declares a user; manager must be another declared user.</td></tr>
+      <tr><td><span class="mono">role</span></td><td>role</td><td>Declares a role.</td></tr>
+      <tr><td><span class="mono">inherits</span></td><td>senior role, junior role</td><td>The senior role receives all permissions of the junior role.</td></tr>
+      <tr><td><span class="mono">assign</span></td><td>user, role</td><td>Directly assigns a role to a user.</td></tr>
+      <tr><td><span class="mono">permission</span></td><td>role, action, resource, from_hour, to_hour (optional)</td><td>Role may perform action on resources matching the pattern; optional daily time window 0–23 inclusive start, exclusive end.</td></tr>
+      <tr><td><span class="mono">deny</span></td><td>user or role, action, resource</td><td>Explicit deny; always overrides allow. Subject must unambiguously be a user or a role.</td></tr>
+      <tr><td><span class="mono">sod</span></td><td>role, role</td><td>Static separation of duty: no user may hold both roles, directly or by inheritance.</td></tr>
+      <tr><td><span class="mono">sensitive</span></td><td>action, resource pattern</td><td>Action/resource pair included in the sensitive-action report.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Resources may end in <span class="mono">*</span>, meaning a prefix pattern: <span class="mono">grades_*</span>
+    matches <span class="mono">grades_csm281</span>, and <span class="mono">*</span> matches everything.
+    Three sample policies exercise the contract: <span class="mono">samples/scenarios.csv</span> (the brief’s two
+    scenarios: 4 users, 5 roles, 5 assignments, 5 permissions, 1 deny, 1 SoD pair, 1 sensitive pair),
+    <span class="mono">samples/faculty.csv</span> (40 users, 15 roles, 43 assignments, 29 permissions, 4 denies,
+    4 SoD pairs and 4 sensitive actions, with deliberate findings) and <span class="mono">samples/invalid.csv</span>
+    (six errors and three warnings used for the validation demo).
+  </p>
+
+  <h3 id="s2-2">2.2 Decision rules and validation contract</h3>
+  <div class="two-col">
+    <div>
+      <h4 style="margin-top:0">Access semantics</h4>
+      <ul class="small" style="font-size:8.8pt">
+        <li><strong>Inheritance:</strong> a user holds every assigned role plus every role reachable below it. Cycles must terminate safely.</li>
+        <li><strong>Deny precedence:</strong> any deny matching the user or a held role (including inherited roles) beats every allow.</li>
+        <li><strong>Time windows:</strong> <span class="mono">from</span> inclusive, <span class="mono">to</span> exclusive; a window such as <span class="mono">22,6</span> crosses midnight. Denies have no time window.</li>
+        <li><strong>Justification:</strong> shortest role chain; ties break alphabetically by chain, then by earliest fact in the file. Example: <span class="mono">true, via ama -&gt; hod_csm -&gt; lecturer -&gt; approve(grades_*)</span>.</li>
+        <li><strong>Open resource query:</strong> with resource unbound, list the permission patterns the user receives at that hour, omitting patterns fully cancelled by a deny.</li>
+      </ul>
+    </div>
+    <div>
+      <h4 style="margin-top:0">Analysis semantics</h4>
+      <ul class="small" style="font-size:8.8pt">
+        <li><strong>SoD:</strong> a user who holds both roles of an <span class="mono">sod</span> pair, directly or through inheritance.</li>
+        <li><strong>Anomalies:</strong> inheritance cycles (one path per cycle), unused roles, permissions granted to nobody, and users with extra privileges compared with their manager.</li>
+        <li><strong>Above manager:</strong> compares actual patterns and windows, not just labels — a wider pattern, a missing hour or a partial deny on the manager can count; a partial deny on both does not.</li>
+        <li><strong>Sensitive report:</strong> a user is listed when they receive an action permission whose pattern overlaps the sensitive pattern, at any hour.</li>
+        <li><strong>What-if:</strong> adding or removing one direct assignment is simulated; gained and lost users are sorted, and the policy is restored even if the analysis fails.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Validation: errors, warnings and recovery</h3>
+  <p>
+    Validation is part of both loaders and produces identical messages with 1-based line numbers. Unknown fact
+    types, wrong arity, empty values, undefined users/roles, unknown or self managers, malformed or equal hours,
+    self-exclusive roles, duplicate facts (warning, including reversed SoD pairs) and ambiguous deny subjects
+    (a name that is both a user and a role) are reported. Errors reject the offending line while warnings ignore
+    duplicates; a policy with errors stops queries with exit code 2, and <span class="mono">validate</span> still
+    prints the full problem list. Quoted fields, a UTF-8 BOM, trailing spaces and Windows line endings are
+    handled deliberately, and an invalid or missing file name becomes a normal issue instead of a stack trace.
+  </p>
+  <pre><span class="c">$ swipl src/prolog/main.pl samples/invalid.csv validate   # same headings/messages as Java</span>
+ERROR line 5: Manager 'boss' of user 'kojo' is not a defined user.
+<span class="warn">WARNING line 6: Duplicate user 'dean' ignored.</span>
+ERROR line 13: Undefined role 'exam_offcer' in assignment of user 'kojo'.
+ERROR line 14: Unknown fact type 'asign'. Expected one of: user, role, inherits, assign, permission, deny, sod, sensitive.
+ERROR line 16: The from_hour must be a whole hour from 0 to 23, found 'eight'.
+ERROR line 17: 'permission' needs 3 to 5 values but has 2.
+ERROR line 18: A role cannot be mutually exclusive with itself ('student').
+Policy has 6 error(s).   <span class="c"># exit code 2</span></pre>
+
+  <h3 id="s2-3">2.3 Engineering and paradigm choices</h3>
+  <ul>
+    <li><strong>CSV over JSON/XML:</strong> one fact per line is compact, diff-friendly for Git, easy to hand-write in
+      a live demo and trivial to parse with standard libraries in both languages.</li>
+    <li><strong>Prolog as the main system:</strong> the policy is naturally a set of facts and rules. Tabling
+      (<span class="mono">:- table</span>) gives terminating transitive closure even with cyclic inheritance,
+      proof terms carry the justification, negation as failure expresses “no user holds role R” and “no deny covers
+      this pattern”, and multi-directional predicates answer <span class="mono">can(U, delete, grades_x)</span>
+      or <span class="mono">can(ama, A, R)</span> without extra query code (E1–E3).</li>
+    <li><strong>Java subset by design:</strong> Java implements the shared commands
+      (<span class="mono">validate, can, who-can, sod, anomalies</span>) with identical output and exit codes. D6
+      and D7 are marked “not needed” for Java in the brief; Prolog owns what-if and the sensitive report.</li>
+    <li><strong>Deterministic output:</strong> sorted users/roles/chains, stable ordering by source line, and explicit
+      tie rules make screenshots, tests and cross-system comparison exact.</li>
+    <li><strong>No external dependencies:</strong> SWI-Prolog standard library and JDK 17+ only. Java uses records,
+      collections and <span class="mono">javac</span>/<span class="mono">java</span>; tests are a tiny custom harness
+      rather than JUnit. The old Spring Boot/React prototype remains only on the <span class="mono">web-prototype</span>
+      branch for history and is not part of the submission.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ 3 -->
+<section class="section" id="s3">
+  <div class="kicker">Section 3</div>
+  <h2>Architecture and implementation</h2>
+  <p class="lead">
+    The repository separates shared specification, two independent implementations, test assets and submission
+    tooling. Both implementations follow the same pipeline: parse and validate, build the role view, answer or
+    analyse, then print deterministic text through a thin CLI.
+  </p>
+  <figure>
+    <img src="figures/architecture.svg" alt="Architecture diagram showing the shared CSV policy feeding the Prolog main system and the Java comparison checker, both producing shared outputs, with what-if and sensitive analysis only in Prolog.">
+    <figcaption><strong>Figure 1.</strong> Repository architecture. The policy format and validation contract in
+      <span class="mono">docs/policy-format.md</span> is the single source of truth; both systems read the same CSV.
+      The Prolog system additionally covers D6/D7.</figcaption>
+  </figure>
+
+  <h3 id="s3-1">3.1 Repository architecture</h3>
+  <table>
+    <thead><tr><th style="width:26%">Area</th><th>Files and responsibility</th></tr></thead>
+    <tbody>
+      <tr><td><span class="mono">src/prolog/</span></td><td><span class="mono">policy.pl</span> (319 lines), <span class="mono">access.pl</span> (286), <span class="mono">main.pl</span> (202), <span class="mono">anomaly.pl</span> (122), <span class="mono">whatif.pl</span> (73), <span class="mono">sod.pl</span> (40).</td></tr>
+      <tr><td><span class="mono">src/java/rbac/</span></td><td><span class="mono">PolicyLoader.java</span> (415), <span class="mono">AccessChecker.java</span> (274), <span class="mono">RoleGraph.java</span> (255), <span class="mono">Main.java</span> (139), <span class="mono">Analysis.java</span> (120), <span class="mono">Policy.java</span> (108).</td></tr>
+      <tr><td><span class="mono">tests/</span></td><td>plunit suites in <span class="mono">tests/prolog/</span>; Java tests and benchmark in <span class="mono">tests/java/</span>; 50 shared queries in <span class="mono">tests/crosscheck/queries.csv</span>; deterministic 5,000-user generator and timing script in <span class="mono">tests/performance/</span>; recorded evidence in <span class="mono">tests/TEST_RESULTS.md</span>.</td></tr>
+      <tr><td><span class="mono">samples/</span></td><td><span class="mono">scenarios.csv</span>, <span class="mono">faculty.csv</span>, <span class="mono">invalid.csv</span> and <span class="mono">expected-output.txt</span>.</td></tr>
+      <tr><td><span class="mono">scripts/</span></td><td><span class="mono">rbac.sh</span>/<span class="mono">rbac.ps1</span> compile and run tests, benchmarks and commands; <span class="mono">package.sh</span>/<span class="mono">package.ps1</span> verify C2 and build the ZIP.</td></tr>
+      <tr><td><span class="mono">docs/ report/ screenshots/</span></td><td><span class="mono">docs/policy-format.md</span>, <span class="mono">docs/demo-script.md</span>; this report and its figures; seven annotated screenshots (C2 evidence).</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="s3-2">3.2 Prolog main system</h3>
+  <div class="two-col">
+    <div>
+      <h4 style="margin-top:0">policy.pl — load and validate</h4>
+      <p class="small" style="font-size:8.8pt">
+        <span class="mono">load_policy/1</span> clears previous facts and tabled results with
+        <span class="mono">abolish_all_tables</span>, reads the file, strips a leading BOM, ignores blank/comment lines,
+        parses CSV rows with <span class="mono">library(csv)</span>, and checks each fact shape. Pass two asserts
+        valid facts into dynamic predicates and records every problem as <span class="mono">issue_(Level, Line, Message)</span>.
+        <span class="mono">policy_issue/3</span> exposes issues stably sorted by line; <span class="mono">policy_valid/0</span>
+        succeeds when no error was recorded. Failures are messages (including missing/unreadable files as line 0),
+        never uncaught exceptions.
+      </p>
+      <h4>access.pl — decisions and proofs</h4>
+      <p class="small" style="font-size:8.8pt">
+        <span class="mono">reaches/2</span> and <span class="mono">holds/2</span> are tabled, so transitive closure
+        terminates on cyclic hierarchies and is computed once (E2). <span class="mono">role_chain/3</span> runs
+        breadth-first search over alphabetically sorted children from a user’s sorted direct roles, giving the
+        shortest chain with the alphabetically first tie-break. <span class="mono">decision/5</span> first collects
+        all applicable deny candidates (user subject or role chain) and picks the shortest chain; only if there is
+        no deny does it collect applicable allow permissions in window and pick the shortest chain, with stable
+        <span class="mono">keysort</span> preserving file order for equal lengths. The result is a proof term
+        <span class="mono">deny(Chain, deny(...))</span>, <span class="mono">allow(Chain, permission(...))</span> or
+        <span class="mono">none</span>, formatted by <span class="mono">explanation/2</span> (D2, D3, E1).
+      </p>
+    </div>
+    <div>
+      <h4 style="margin-top:0">Queries in any mode (E3)</h4>
+      <p class="small" style="font-size:8.8pt">
+        <span class="mono">can/3</span> and <span class="mono">can_at/4</span> handle bound and unbound resource:
+        with a concrete resource they iterate users, derive applicable actions if unbound, and test
+        <span class="mono">decision/5</span>; with an unbound resource they enumerate held roles/permissions in
+        window and exclude patterns fully covered by a deny (<span class="mono">denied_pattern/3</span>).
+        Thus <span class="mono">can(U, delete, grades_x)</span>, <span class="mono">can(ama, A, R)</span> and
+        <span class="mono">who_can/4</span> all work. <span class="mono">who_can/4</span> avoids decisions for every
+        user: it finds matching permissions, collects holders, then excludes denied users.
+      </p>
+      <h4>sod.pl / anomaly.pl / whatif.pl</h4>
+      <p class="small" style="font-size:8.8pt">
+        <span class="mono">sod_violation/3</span> checks each <span class="mono">user/1</span> against each pair with
+        <span class="mono">holds/2</span> (D4). <span class="mono">anomaly.pl</span> reports cycles via mutual
+        <span class="mono">reaches/2</span> and BFS cycle path, unused roles and permissions granted to nobody via
+        negation as failure (<span class="mono">receives/2</span>), and above-manager findings via
+        <span class="mono">exceeds/3</span> (D5). <span class="mono">whatif.pl</span> validates the requested change,
+        computes <span class="mono">who_can/4</span> before and after an asserted/retracted assignment, and restores
+        state with <span class="mono">setup_call_cleanup</span> while clearing tables (D6). The sensitive report
+        enumerates users with an overlapping received pattern (D7).
+      </p>
+    </div>
+  </div>
+  <pre class="light"><span class="c">% From src/prolog/access.pl: the core proof-producing decision (abridged)</span>
+decision(U, A, Res, Hour, Decision) :-
+    findall(Len-deny(Chain, deny(S, A, P)),
+            ( deny(S, A, P), matches(P, Res), deny_chain(U, S, Chain), length(Chain, Len) ),
+            Denies),
+    (   Denies \== []
+    -&gt;  keysort(Denies, [_-Decision | _])
+    ;   findall(Len-allow(Chain, permission(R, A, P, F, T)),
+                ( permission(R, A, P, F, T), matches(P, Res), in_window(F, T, Hour),
+                  role_chain(U, R, Chain), length(Chain, Len) ),
+                Allows),
+        (   Allows \== []
+        -&gt;  keysort(Allows, [_-Decision | _])    <span class="c">% stable: ties keep file order</span>
+        ;   Decision = none
+        )
+    ).</pre>
+
+  <h3 id="s3-3">3.3 Java comparison checker</h3>
+  <p>
+    The Java implementation mirrors the shared semantics with explicit imperative data structures and a
+    performance-conscious design:
+  </p>
+  <table>
+    <thead><tr><th style="width:22%">Class</th><th>Implementation notes</th></tr></thead>
+    <tbody>
+      <tr><td><span class="mono">Policy.java</span></td><td>Immutable record types for <span class="mono">Edge, Assignment, Permission, Deny, SodPair, Sensitive</span> and ordered collections (<span class="mono">LinkedHashMap</span>/<span class="mono">LinkedHashSet</span>) preserving file order; labels such as <span class="mono">approve(grades_*)</span>.</td></tr>
+      <tr><td><span class="mono">PolicyLoader.java</span></td><td>Hand-written CSV splitter (quotes, doubled quotes, trimming, BOM, unclosed-quote detection), fact-type arity table, per-type validation and <span class="mono">Issue</span> records sorted by line; <span class="mono">parseHour</span> accepts only ASCII digits and rejects signed values; invalid paths become a normal “Policy file not found”.</td></tr>
+      <tr><td><span class="mono">RoleGraph.java</span></td><td>Adjacency maps for juniors/seniors and direct roles. <span class="mono">effectiveRoles</span> caches BFS results once per user; <span class="mono">rolesReaching</span> walks upward once for a set of roles; <span class="mono">pathTo</span> does BFS with a parent map (deliberately not storing the user as parent, so a user and role may share a name) to get the shortest alphabetical chain; Tarjan SCC plus BFS finds each cycle path once.</td></tr>
+      <tr><td><span class="mono">AccessChecker.java</span></td><td><span class="mono">decide</span> checks denies first (shortest chain), then permissions in window (shortest chain); <span class="mono">whoCan</span> collects allowed roles, precomputes upward role closure, checks each user’s direct roles and deny closures; caches each user’s permissions and denies. <span class="mono">privileges</span>, <span class="mono">receives</span>, <span class="mono">exceeds</span> and <span class="mono">cancelled</span> implement the manager comparison with pattern covers/overlaps, all 24 hours, and partial-deny handling.</td></tr>
+      <tr><td><span class="mono">Analysis.java</span></td><td>Static methods for <span class="mono">sodViolations</span> and all four anomaly families, returning <span class="mono">Finding(type, subjects, message)</span> with messages identical to Prolog.</td></tr>
+      <tr><td><span class="mono">Main.java</span></td><td>Command dispatcher and usage text; prints issues to stderr, findings to stdout; returns 0/1/2 and catches runtime errors as exit 3 without stack traces; <span class="mono">Main.run(String[])</span> is testable directly.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    The two implementations differ deliberately in how they achieve the shared semantics: Prolog declaratively
+    states the rules and lets tabling handle recursion; Java materialises the graph, caches per-user results and
+    precomputes upward closures for bulk queries. This makes the paradigm comparison concrete rather than
+    cosmetic, and the cross-check tests ensure the difference does not become a behavioural difference.
+  </p>
+
+  <h3 id="s3-4">3.4 CLI contract and error handling</h3>
+  <p>
+    Both CLIs take a policy file, a command and optional arguments. Shared commands are
+    <span class="mono">validate</span>, <span class="mono">can &lt;user&gt; &lt;action&gt; &lt;resource&gt; [hour]</span>,
+    <span class="mono">who-can &lt;action&gt; &lt;resource&gt; [hour]</span>, <span class="mono">sod</span> and
+    <span class="mono">anomalies</span>; Prolog adds <span class="mono">whatif add|remove &lt;user&gt; &lt;role&gt;
+    &lt;action&gt; &lt;resource&gt; [hour]</span> and <span class="mono">sensitive</span>. Hours default to the
+    current local hour and must be whole numbers 0–23. With no command-line arguments <span class="mono">main/0</span>
+    succeeds without halting and the project modules are re-exported, so <span class="mono">swipl src/prolog/main.pl</span>
+    enters the SWI-Prolog prompt and the README’s interactive queries work directly. Exit codes are consistent: 0 ok,
+    1 bad command line, 2 invalid policy, 3 internal error. Error text is a clear message, never a stack trace, and the Java
+    wrapper scripts select the platform classpath separator automatically (Git Bash/PowerShell included).
+  </p>
+</section>
+
+<!-- ============================================================ 4 -->
+<section class="section" id="s4">
+  <div class="kicker">Section 4</div>
+  <h2>Correctness and verification</h2>
+  <p class="lead">
+    Correctness is established in three complementary ways: each implementation has its own thorough test suite;
+    both systems are checked against the same 50-query oracle; and periodic cross-system comparisons and brute-force
+    checks catch rules that unit tests may not think of. Both suites were rerun on Linux on 30 December 2026 and
+    agree with the team’s earlier Windows runs recorded in <span class="mono">tests/TEST_RESULTS.md</span>.
+  </p>
+
+  <h3 id="s4-1">4.1 Test suites</h3>
+  <div class="two-col">
+    <div>
+      <table>
+        <thead><tr><th>Prolog suite (plunit)</th><th class="num">Passed</th></tr></thead>
+        <tbody>
+          <tr><td><span class="mono">policy.plt</span> — D1, E4, E5 loading/validation</td><td class="num">31</td></tr>
+          <tr><td><span class="mono">access.plt</span> — D2, D3, E1–E3</td><td class="num">22</td></tr>
+          <tr><td><span class="mono">sod.plt</span> — D4 and brief scenario 2</td><td class="num">4</td></tr>
+          <tr><td><span class="mono">anomaly.plt</span> — D5 four checks</td><td class="num">14</td></tr>
+          <tr><td><span class="mono">whatif.plt</span> — D6, D7</td><td class="num">7</td></tr>
+          <tr><td><span class="mono">crosscheck.plt</span> — E8 50 shared queries</td><td class="num">50</td></tr>
+          <tr><td><strong>Total</strong></td><td class="num"><strong>128</strong></td></tr>
+        </tbody>
+      </table>
+      <p class="small">
+        Command: <span class="mono">swipl tests/prolog/run_tests.pl</span>. The runner also reports 79 top-level
+        tests plus 49 sub-tests (128 total), all passing in 0.13 s CPU on the rerun.
+      </p>
+    </div>
+    <div>
+      <table>
+        <thead><tr><th>Java suite (standard library)</th><th class="num">Passed</th></tr></thead>
+        <tbody>
+          <tr><td>Brief scenarios (Section F)</td><td class="num">2</td></tr>
+          <tr><td>Policy validation</td><td class="num">15</td></tr>
+          <tr><td>Inheritance cycles</td><td class="num">4</td></tr>
+          <tr><td>Other anomalies</td><td class="num">10</td></tr>
+          <tr><td>Access rules</td><td class="num">9</td></tr>
+          <tr><td>Command line</td><td class="num">4</td></tr>
+          <tr><td>Shared queries (E8)</td><td class="num">50</td></tr>
+          <tr><td><strong>Total</strong></td><td class="num"><strong>94</strong></td></tr>
+        </tbody>
+      </table>
+      <p class="small">
+        Command: <span class="mono">bash scripts/rbac.sh test</span> (or <span class="mono">.\scripts\rbac.ps1 test</span>).
+        Add <span class="mono">-v</span> to list every test. The harness captures stdout/stderr to test the CLI
+        contract as well as the library code.
+      </p>
+    </div>
+  </div>
+  <div class="callout green">
+    <strong>Verification result (30 Dec 2026).</strong> Prolog: 128 passing, 0 failing (SWI-Prolog 9.2.9).
+    Java: 94 passing, 0 failing (OpenJDK 21.0.9-ea). Both exceed the brief’s minimum of 30 plunit tests and
+    both run on standard libraries only. The cross-check suite reads the same 50 rows from
+    <span class="mono">tests/crosscheck/queries.csv</span> in both languages.
+  </div>
+
+  <h3 id="s4-2">4.2 Cross-system agreement</h3>
+  <table>
+    <thead><tr><th style="width:58%">Check</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>50 shared queries on <span class="mono">samples/faculty.csv</span></td><td>50/50 identical in Prolog and Java</td></tr>
+      <tr><td><span class="mono">validate</span> on <span class="mono">samples/scenarios.csv</span>, <span class="mono">faculty.csv</span> and <span class="mono">invalid.csv</span></td><td>identical messages and exit codes</td></tr>
+      <tr><td><span class="mono">can</span> (allow, deny, time-window day/night), <span class="mono">who-can</span>, <span class="mono">sod</span> and <span class="mono">anomalies</span> on both sample policies</td><td>identical output (diff checked 30 Dec 2026)</td></tr>
+      <tr><td>Validation messages on 33 edge-case policy files (23 Dec 2026)</td><td>identical</td></tr>
+      <tr><td>Justifications for 2,000 queries on the 5,000-user policy (23 Dec 2026)</td><td>2,000/2,000 identical</td></tr>
+      <tr><td><span class="mono">anomalies</span>, <span class="mono">who-can</span> and <span class="mono">can</span> on 105 small random policies versus a brute-force oracle (27 Dec 2026)</td><td>315/315 agree</td></tr>
+      <tr><td><span class="mono">anomalies</span> on the 5,000-user policy</td><td>4,918 lines, byte-for-byte identical</td></tr>
+      <tr><td>Both systems on the large benchmark’s 200 queries</td><td>same 23 allowed; <span class="mono">who-can read res_5_x 10</span> returns the same 933 users</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="s4-3">4.3 Edge cases and requirements coverage</h3>
+  <p>
+    The test suites deliberately go beyond the happy path. Examples include a user and a role sharing a name
+    (the Java justification path must not confuse them), signed hour values such as <span class="mono">+5</span>
+    being rejected, a deny whose subject is both a user and a role being rejected to avoid silent misapplication,
+    midnight-crossing windows (<span class="mono">22,6</span>), cycle paths with one or several roles, duplicate
+    SoD pairs in either order, quoted CSV fields and a BOM, and manager comparisons involving wider patterns,
+    missing hours and partial denies on the manager only versus both users. The later correctness-fix commit
+    specifically tightened the manager comparison, justification chain and validation, and sped up Java
+    <span class="mono">who-can</span>; its tests are part of the 94/128 totals.
+  </p>
+  <table>
+    <thead><tr><th style="width:13%">Requirement</th><th style="width:39%">Implementation</th><th>Evidence</th></tr></thead>
+    <tbody>
+      <tr><td>D1 · E4 · E5</td><td><span class="mono">policy.pl</span>, <span class="mono">PolicyLoader</span></td><td>Validation tests (31 Prolog / 15 Java), <span class="mono">invalid.csv</span> demo, identical issues</td></tr>
+      <tr><td>D2 · D3</td><td><span class="mono">access.pl</span>, <span class="mono">AccessChecker</span>, <span class="mono">RoleGraph</span></td><td>Inheritance, deny precedence, time windows, shortest-chain justification; scenario 1</td></tr>
+      <tr><td>D4</td><td><span class="mono">sod.pl</span>, <span class="mono">Analysis.sodViolations</span></td><td>Scenario 2 (<span class="mono">kojo</span>) and faculty (<span class="mono">efua</span>) plus inheritance cases</td></tr>
+      <tr><td>D5</td><td><span class="mono">anomaly.pl</span>, <span class="mono">Analysis.anomalies</span></td><td>Cycles, unused roles, granted-to-nobody, above-manager; 14 Prolog / 14 Java-related checks</td></tr>
+      <tr><td>D6 · D7</td><td><span class="mono">whatif.pl</span> (Prolog)</td><td>What-if gain/lose/restoration and sensitive report on scenarios and faculty</td></tr>
+      <tr><td>E1 · E2 · E3</td><td>Prolog recursive rules, tabling, proof terms, modes</td><td><span class="mono">can(U, delete, grades_x)</span>, <span class="mono">can(ama, A, R)</span>, interactive examples</td></tr>
+      <tr><td>E8 · E9 · E10</td><td>Cross-check files, test suites, performance harness</td><td>50/50 shared queries; 128 + 94 tests; all queries &lt; 100 ms on 5,000 users</td></tr>
+      <tr><td>H</td><td><span class="mono">samples/faculty.csv</span></td><td>40 users, 15 roles, realistic hierarchy with deliberate findings</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============================================================ 5 -->
+<section class="section" id="s5">
+  <div class="kicker">Section 5</div>
+  <h2>Performance evaluation (E10)</h2>
+  <p class="lead">
+    E10 requires that on a policy with about 5,000 users and 200 roles, every single query runs in under
+    100 ms. The generator creates a deterministic binary-tree hierarchy (fixed seed 42), 5,000 users with 1–3
+    role assignments each, three permissions per role across 30 resource families (one in five timed), 100 denies
+    (50 on roles, 50 on users), 20 SoD pairs and 5 sensitive actions. The generated file is not committed; it can
+    be recreated at any time with the command below.
+  </p>
+  <pre><span class="c"># Generate the same large policy and run both benchmarks (from the repository folder)</span>
+swipl tests/performance/generate.pl samples/large.csv
+swipl tests/performance/timing.pl samples/large.csv
+bash scripts/rbac.sh bench samples/large.csv</pre>
+  <p>
+    Both benchmarks issue the same 200 access queries (same formula for user, action, resource, hour) and the
+    same <span class="mono">who-can read res_5_x 10</span> query, and both print how many queries were allowed so
+    the answers can be compared. This run generated 16,186 lines: 5,000 users, 200 roles, 199 inheritance edges,
+    10,061 assignments, 600 permissions, 100 denies, 20 SoD pairs and 5 sensitive actions.
+  </p>
+
+  <h3>Measured results</h3>
+  <table>
+    <thead>
+      <tr><th style="width:37%">Operation</th><th class="num">Prolog (Linux rerun)</th><th class="num">Java (Linux rerun)</th><th class="num">Prolog (Windows, team)</th><th class="num">Java (Windows, team)</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Load and validate</td><td class="num">381–404 ms</td><td class="num">208–212 ms</td><td class="num">609–766 ms</td><td class="num">380–417 ms</td></tr>
+      <tr><td>200 access queries: median</td><td class="num">0.15–0.17 ms</td><td class="num">0.04–0.05 ms</td><td class="num">below timer resolution (~16 ms)</td><td class="num">0.12 ms</td></tr>
+      <tr><td>200 access queries: slowest</td><td class="num">11.68–12.87 ms</td><td class="num">0.54–0.70 ms</td><td class="num">15.6 ms</td><td class="num">4.6–8.3 ms</td></tr>
+      <tr><td><span class="mono">who-can</span> over all 5,000 users</td><td class="num">33.25–38.66 ms</td><td class="num">6.72–14.90 ms</td><td class="num">31–47 ms</td><td class="num">12–15 ms</td></tr>
+      <tr><td><span class="mono">anomalies</span>, whole policy (incl. startup)</td><td class="num">6,456 ms</td><td class="num">1,188 ms</td><td class="num">10.7 s</td><td class="num">2.6–2.9 s</td></tr>
+      <tr><td>Allowed answers among 200 queries</td><td class="num">23</td><td class="num">23</td><td class="num">23</td><td class="num">23</td></tr>
+      <tr><td>Every single query &lt; 100 ms</td><td class="num">PASS</td><td class="num">PASS</td><td class="num">PASS</td><td class="num">PASS</td></tr>
+    </tbody>
+  </table>
+  <p class="small">
+    Linux rerun environment: Kali Linux (kernel 6.16.8+kali-amd64), AMD Ryzen 5 PRO 3500U, 8 logical cores,
+    13 GiB RAM, SWI-Prolog 9.2.9, OpenJDK 21.0.9-ea. Values are ranges of three warm runs except
+    <span class="mono">anomalies</span> (one run each) and the recorded Windows values (Windows 11 x64, SWI-Prolog
+    11.0.4, Java 25.0.1). The very first Linux run after generating the file was colder (Prolog load 741 ms,
+    slowest query 27.69 ms, <span class="mono">who-can</span> 82.69 ms); steady-state runs are reported above.
+    Timings vary by machine; the important guarantee is the margin below 100 ms.
+  </p>
+  <figure>
+    <img src="figures/performance.png" alt="Log-scale bar chart comparing Prolog and Java on load and validate, slowest access query, who-can over 5,000 users, and anomalies on the whole large policy.">
+    <figcaption><strong>Figure 2.</strong> Linux measurements on the 5,000-user / 200-role policy (log scale;
+      lower is better). Both systems meet E10 comfortably; Java’s precomputed role closures and in-memory
+      structures are faster, while Prolog remains declarative and well within budget.</figcaption>
+  </figure>
+  <h3>Interpretation</h3>
+  <ul>
+    <li><strong>Requirement margin:</strong> the slowest individual access query is about 12.9 ms in Prolog
+      (Linux rerun) and 8.3 ms in Java (Windows), leaving roughly 8× headroom under the 100 ms limit. The
+      <span class="mono">who-can</span> bulk query is the tightest Prolog figure at about 39 ms on Linux and
+      47 ms on Windows, still comfortably under half the limit.</li>
+    <li><strong>Why Java is faster:</strong> <span class="mono">RoleGraph</span> caches effective roles per user,
+      <span class="mono">rolesReaching</span> walks upward once for all users in a bulk query, and
+      <span class="mono">AccessChecker</span> memoises permissions and denies per user. Prolog pays for table
+      maintenance and backtracking over facts, and the whole-policy <span class="mono">anomalies</span> command
+      additionally formats and searches through every role/permission/user combination with negation as failure.</li>
+    <li><strong>Why Prolog is still the main system:</strong> the rule definitions are concise and mirror the
+      policy document, answer modes and proofs come almost for free, and performance is far inside the required
+      envelope. The comparison shows the trade-off between declarative clarity and imperative caching rather than
+      a correctness gap: both systems agree on all answers, including the 4,918-line anomaly report.</li>
+    <li><strong>Measurement care:</strong> the Java benchmark warms up JIT before timing; the Prolog script reports
+      CPU time for each decision after loading. Reporting ranges rather than one number acknowledges normal
+      machine and filesystem-cache variance.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ 6 -->
+<section class="section" id="s6">
+  <div class="kicker">Section 6</div>
+  <h2>Demonstration plan and rehearsal</h2>
+  <p class="lead">
+    The final outstanding team activity is a live rehearsal. <span class="mono">docs/demo-script.md</span> is the
+    full runbook: preparation checklist, timed sequence, exact commands with expected output, fallback screenshots
+    and a question bank for likely examiner questions. The summary below is the spine of that runbook.
+  </p>
+  <table>
+    <thead><tr><th style="width:17%">Time</th><th style="width:27%">Segment</th><th>Commands and expected evidence</th></tr></thead>
+    <tbody>
+      <tr><td>0:00–0:30</td><td>Setup and framing</td><td>Show repository/tests; confirm <span class="mono">swipl --version</span>, <span class="mono">java -version</span>. State that Prolog is the main system and Java is the independent comparison.</td></tr>
+      <tr><td>0:30–2:00</td><td>Brief Scenario 1 (D2, D3)</td><td><span class="mono">swipl src/prolog/main.pl samples/scenarios.csv can ama approve grades_csm281 10</span> → <span class="mono">true, via ama -&gt; hod_csm -&gt; lecturer -&gt; approve(grades_*)</span>; then <span class="mono">kojo</span> deny and time-window day vs night. Screenshot 01.</td></tr>
+      <tr><td>2:00–3:00</td><td>Brief Scenario 2 (D4)</td><td><span class="mono">... samples/scenarios.csv sod</span> → <span class="mono">kojo holds exam_officer and student (mutually exclusive)</span>; deny precedence on <span class="mono">kojo approve</span>. Screenshot 02.</td></tr>
+      <tr><td>3:00–5:00</td><td>Faculty analysis (D5–D7, H)</td><td><span class="mono">anomalies</span>, <span class="mono">whatif remove ama hod_csm approve grades_csm281 10</span>, <span class="mono">sensitive</span> on <span class="mono">samples/faculty.csv</span>: unused <span class="mono">guest</span>, granted-to-nobody <span class="mono">read(public_*)</span>, above-manager findings for <span class="mono">efua</span>/<span class="mono">kekeli</span>, what-if losers [ama], four sensitive report lines. Screenshot 03.</td></tr>
+      <tr><td>5:00–6:00</td><td>Validation and errors (E5)</td><td><span class="mono">... samples/invalid.csv validate</span> → six errors and warnings with line numbers, exit code 2; bad command/hour error handling. Screenshot 04.</td></tr>
+      <tr><td>6:00–7:00</td><td>Interactive Prolog modes (E1–E3)</td><td><span class="mono">swipl src/prolog/main.pl</span>, then <span class="mono">load_policy('samples/faculty.csv')</span>, <span class="mono">forall(can_at(U, approve, grades_csm281, 10), writeln(U))</span>, <span class="mono">decision(ama, approve, grades_x, 10, D), explanation(D, Text)</span>, <span class="mono">sod_violations(V)</span>.</td></tr>
+      <tr><td>7:00–8:30</td><td>Java parity and tests (E8, E9)</td><td><span class="mono">bash scripts/rbac.sh samples/scenarios.csv can ama approve grades_csm281 10</span> matches Prolog; <span class="mono">bash scripts/rbac.sh test</span> → 94 passed; screenshot 06. Mention Prolog 128 passed (screenshot 05).</td></tr>
+      <tr><td>8:30–10:00</td><td>Performance (E10) and close</td><td>Show <span class="mono">large.csv</span> benchmarks (Prolog PASS, Java PASS, both allowed 23); sum up deliverables and limitations. Screenshot 07.</td></tr>
+    </tbody>
+  </table>
+  <div class="two-col">
+    <div>
+      <div class="card">
+        <h4>Pre-rehearsal checklist</h4>
+        <ul class="small" style="font-size:8.6pt;margin-bottom:0">
+          <li>Both test commands pass on the demo machine (and screenshots 05/06 are current).</li>
+          <li><span class="mono">samples/large.csv</span> is generated in advance for the performance segment; no need to regenerate live.</li>
+          <li>Terminal supports the required font size and shows ~100 columns clearly; close notifications.</li>
+          <li>Open a second terminal on the repository folder; know the backup path to screenshots 01–07.</li>
+          <li>All members can explain one segment and know where <span class="mono">DECLARATION.md</span> records AI help.</li>
+          <li>Rehearse once end-to-end with a timer; trim commentary, never commands.</li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h4>Likely examiner questions</h4>
+        <ul class="small" style="font-size:8.6pt;margin-bottom:0">
+          <li><strong>Why tabling?</strong> It terminates cyclic inheritance and avoids recomputing closure; Java needs explicit visited sets/Tarjan.</li>
+          <li><strong>Why shortest chain, not any chain?</strong> The brief asks for a justification; shortest with deterministic tie-break is stable and testable.</li>
+          <li><strong>How is deny precedence proved?</strong> <span class="mono">decision/5</span> and <span class="mono">decide</span> collect denies first; scenario 2 shows student deny beating inherited lecturer allow.</li>
+          <li><strong>How do you know Java matches Prolog?</strong> 50 shared query rows run in both suites, plus 2,000 large-policy justifications, 315 random-policy checks and full anomaly equality.</li>
+          <li><strong>Does what-if leak state?</strong> No: <span class="mono">setup_call_cleanup</span> restores the assignment and clears tables, tested explicitly.</li>
+          <li><strong>What is not covered?</strong> Static single-policy model, hourly time granularity, one change per what-if, no dynamic/attribute-based constraints; see Section 8.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <p style="margin-top:3mm">
+    <strong>Submission packaging:</strong> once every row in <span class="mono">DECLARATION.md</span> names its member
+    and <span class="mono">report/report.pdf</span> exists, run
+    <span class="mono">bash scripts/package.sh &lt;StudentID&gt;</span> (or <span class="mono">.\scripts\package.ps1 &lt;StudentID&gt;</span>).
+    The script checks every C2 item, writes <span class="mono">git-log.txt</span>, copies only tracked files plus the
+    report into a staging folder, and builds <span class="mono">dist/PP2026_&lt;StudentID&gt;_P36.zip</span>. It refuses to
+    build if an item is missing.
+  </p>
+</section>
+
+<!-- ============================================================ 7 -->
+<section class="section" id="s7">
+  <div class="kicker">Section 7</div>
+  <h2>Team contributions, AI declaration and academic integrity</h2>
+  <p class="lead">
+    Work was carried out on branches with pull requests merged into <span class="mono">main</span>; the history is
+    the audit trail for contribution and declaration. AI assistance is recorded in
+    <span class="mono">DECLARATION.md</span> with date, tool, purpose, affected files and responsible member.
+  </p>
+  <table>
+    <thead><tr><th style="width:15%">Date</th><th style="width:20%">Contributor (Git/PR)</th><th>Contribution</th></tr></thead>
+    <tbody>
+      <tr><td>2026-12-19 / 23</td><td>Prudence Agbesiuwolowuaboe</td><td>Initial repository and Spring Boot/React prototype (later kept on <span class="mono">web-prototype</span> branch, excluded from submission).</td></tr>
+      <tr><td>2026-12-23</td><td>Reginald Selasi Alifui</td><td>PR #1 restructure: one-file policy format, plain-Java checker and tests, scripts, docs; PR #2 complete Prolog system, faculty policy, 50 shared queries, performance harness and benchmark.</td></tr>
+      <tr><td>2026-12-27</td><td>Samuel Danyo</td><td>PR #3 correctness fixes: manager comparison (wider patterns/hours/partial denies), Java chain with role/user name collision, signed hours, ambiguous deny subjects, invalid file names, faster <span class="mono">who-can</span>, cross-platform scripts, new tests and docs.</td></tr>
+      <tr><td>2026-12-29</td><td>Reginald Selasi Alifui</td><td>PR #4 annotated demo screenshots (01–07), submission packaging scripts <span class="mono">package.sh/.ps1</span>, Linux executable bits and README updates.</td></tr>
+      <tr><td>2026-12-30</td><td>Azumah Manasseh Asiwomeh</td><td>Technical report (HTML source + PDF), figures, demonstration/rehearsal runbook, completed Member column from commit/PR authorship, cross-platform verification rerun, README/TEST_RESULTS updates, submission check.</td></tr>
+    </tbody>
+  </table>
+  <h3>AI assistance and borrowed code</h3>
+  <ul>
+    <li>All AI assistance is declared in <span class="mono">DECLARATION.md</span>; the existing rows identify the
+      responsible members from PR and commit authorship (Reginald Selasi Alifui for the restructure, Prolog system and
+      packaging/screenshots; Samuel Danyo for the correctness fixes), and the new 30 December row records the report,
+      runbook and verification work by Azumah Manasseh Asiwomeh using OpenCode (DeepSeek V4.1 Flash).</li>
+    <li>No external source code over five lines or adapted documentation is used; both implementations rely only on
+      SWI-Prolog’s standard library and the JDK standard library.</li>
+    <li>Tools used: SWI-Prolog with plunit, JDK 17+ (verified on 21 and 25), Git/GitHub, and for this report
+      HTML/CSS rendered with WeasyPrint plus Matplotlib/Graphviz for figures. The report source and figure script are
+      tracked so the PDF can be regenerated.</li>
+    <li>Team rules observed: work on a branch and open a pull request, commit under the member’s GitHub account,
+      run both suites before a pull request, and record AI help the same day.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ 8 -->
+<section class="section" id="s8">
+  <div class="kicker">Section 8</div>
+  <h2>Limitations, future work and conclusion</h2>
+  <h3>Limitations</h3>
+  <ul>
+    <li><strong>Model scope:</strong> static RBAC with hierarchy, static SoD, pattern permissions and hourly time windows.
+      There are no attributes, delegation, history-dependent or dynamic separation-of-duty constraints, and no
+      multi-policy composition.</li>
+    <li><strong>Time granularity:</strong> windows are whole hours 0–23; finer-grained times or day-of-week rules
+      would need a richer format.</li>
+    <li><strong>What-if scope:</strong> one direct assignment change at a time; it does not explore sets of changes
+      or automatically suggest repairs.</li>
+    <li><strong>Paradigm asymmetry:</strong> Java intentionally implements only the shared commands; D6/D7 live in
+      Prolog. The prototype UI is not part of the submission because the brief requires standard libraries only.</li>
+    <li><strong>Performance profile:</strong> Prolog whole-policy <span class="mono">anomalies</span> takes seconds on
+      5,000 users while single access queries are milliseconds; the requirement concerns queries and is comfortably
+      met, but batch analysis could be optimised further if needed.</li>
+    <li><strong>Packaging:</strong> shell and PowerShell scripts are separate files; both cover tests, commands and
+      packaging, and are tested on Linux and Windows in the team, but a single cross-platform launcher could reduce
+      duplication.</li>
+  </ul>
+  <h3>Future work</h3>
+  <ul>
+    <li>Add conditional/attribute rules and day-of-week windows, extending both the parser and decision engine.</li>
+    <li>Support batch what-if queries and minimal repair suggestions (e.g. role removals that clear SoD violations
+      with least privilege loss).</li>
+    <li>Export findings as JSON/SARIF for CI integration, while keeping the deterministic text CLI for assessment.</li>
+    <li>Extend the generated property-based cross-check so random policies run in CI on every push.</li>
+  </ul>
+  <h3>Conclusion</h3>
+  <p>
+    The RBAC Policy Analyser meets Project 36’s functional and engineering goals. The Prolog system loads and
+    validates policies with precise diagnostics, answers access questions in any argument mode with shortest-chain
+    justifications, enforces deny precedence, time windows and separation of duty, performs four anomaly checks,
+    and offers what-if and sensitive-action analysis. The Java checker independently implements the shared commands
+    and agrees with Prolog on all 50 shared queries, edge cases, 2,000 large-policy justifications and a full
+    4,918-line anomaly report. Both suites pass in full (128 Prolog and 94 Java tests), both remain well below
+    the 100 ms query limit on 5,000 users and 200 roles, and the realistic faculty policy demonstrates meaningful
+    findings. The technical report, declaration and demonstration runbook are now in place; the remaining team
+    action is to rehearse the live walkthrough, confirm the StudentID, and build the final submission ZIP with
+    <span class="mono">scripts/package.sh</span> or <span class="mono">package.ps1</span>.
+  </p>
+</section>
+
+<!-- ============================================================ APPENDIX A -->
+<section class="section" id="sa">
+  <div class="kicker">Appendix A</div>
+  <h2>Command reference</h2>
+  <p class="lead">All commands are run from the repository root. On Windows replace shell commands with the
+    <span class="mono">.ps1</span> scripts or invoke <span class="mono">swipl</span>/<span class="mono">java</span> directly.</p>
+  <h3>Prolog main system</h3>
+  <pre><span class="c"># Run a command</span>
+swipl src/prolog/main.pl samples/scenarios.csv validate
+swipl src/prolog/main.pl samples/scenarios.csv can ama approve grades_csm281 10
+swipl src/prolog/main.pl samples/scenarios.csv sod
+swipl src/prolog/main.pl samples/faculty.csv anomalies
+swipl src/prolog/main.pl samples/faculty.csv whatif remove ama hod_csm approve grades_csm281 10
+swipl src/prolog/main.pl samples/faculty.csv sensitive
+
+<span class="c"># Run all plunit tests</span>
+swipl tests/prolog/run_tests.pl
+
+<span class="c"># Interactive session</span>
+swipl src/prolog/main.pl
+?- load_policy('samples/faculty.csv').
+?- forall(can_at(U, approve, grades_csm281, 10), writeln(U)).
+?- decision(ama, approve, grades_x, 10, D), explanation(D, Text).
+?- sod_violations(V).</pre>
+  <h3>Java checker and packaging</h3>
+  <pre><span class="c"># Tests (94), a query, and benchmark (Linux)</span>
+bash scripts/rbac.sh test
+bash scripts/rbac.sh samples/scenarios.csv can ama approve grades_csm281 10
+bash scripts/rbac.sh bench samples/large.csv
+
+<span class="c"># Windows PowerShell equivalents</span>
+.\scripts\rbac.ps1 test
+.\scripts\rbac.ps1 samples\scenarios.csv can ama approve grades_csm281 10
+.\scripts\rbac.ps1 bench samples\large.csv
+
+<span class="c"># Submission ZIP (checks C2 items first; needs the real StudentID)</span>
+bash scripts/package.sh &lt;StudentID&gt;
+.\scripts\package.ps1 &lt;StudentID&gt;</pre>
+  <h3>Interactive Prolog predicates worth showing</h3>
+  <table>
+    <thead><tr><th style="width:34%">Predicate</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><span class="mono">load_policy(File)</span></td><td>Load and validate a CSV policy, clearing previous state and tables.</td></tr>
+      <tr><td><span class="mono">policy_issue(Level, Line, Message)</span></td><td>Enumerate validation issues, sorted stably by line.</td></tr>
+      <tr><td><span class="mono">can(U, A, R)</span>, <span class="mono">can_at(U, A, R, Hour)</span></td><td>Access query at current or given hour; all argument modes supported.</td></tr>
+      <tr><td><span class="mono">decision(U, A, R, Hour, D)</span>, <span class="mono">explanation(D, Text)</span></td><td>Proof term and formatted justification for an access question.</td></tr>
+      <tr><td><span class="mono">sod_violations(Vs)</span>, <span class="mono">sod_message(V, Text)</span></td><td>Static separation-of-duty findings and human-readable messages.</td></tr>
+      <tr><td><span class="mono">anomalies(Fs)</span>, <span class="mono">anomaly_message(F, Text)</span></td><td>All four anomaly checks grouped by check.</td></tr>
+      <tr><td><span class="mono">whatif(Change, A, R, Hour, Gained, Lost)</span></td><td>Simulate <span class="mono">add(U,R)</span> or <span class="mono">remove(U,R)</span> and restore the policy.</td></tr>
+      <tr><td><span class="mono">sensitive_report(Rows)</span></td><td>Per sensitive action/pattern, the sorted users who receive overlapping access.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout">
+    <strong>Regenerating this report.</strong> Edit <span class="mono">report/report.html</span>, run
+    <span class="mono">python3 report/figures/make_figures.py</span> if the data or diagrams change, then
+    <span class="mono">weasyprint report/report.html report/report.pdf</span>. The PDF is the artefact packaged for
+    submission; the HTML, SVG and figure script are kept in Git for review and maintenance.
+  </div>
+</section>
+
+<!-- ============================================================ APPENDIX B -->
+<section class="section" id="sb">
+  <div class="kicker">Appendix B</div>
+  <h2>Annotated evidence screenshots (C2)</h2>
+  <p class="lead">
+    The screenshots in <span class="mono">screenshots/</span> were captured from real runs on 29 December 2026 and
+    annotated for the demonstration. They are reproduced here for the report reader; the originals are committed at
+    full resolution for the submission.
+  </p>
+  <figure>
+    <img class="shot" src="../screenshots/01-scenario-1-access-with-justification.png" alt="Screenshot 01: Brief Scenario 1 showing an allowed access decision with a role-chain justification.">
+    <figcaption><strong>Screenshot 01 — Brief Scenario 1 (D2, D3).</strong> <span class="mono">can ama approve grades_csm281 10</span>
+      returns <span class="mono">true, via ama -&gt; hod_csm -&gt; lecturer -&gt; approve(grades_*)</span>, showing inheritance and a
+      shortest-chain justification.</figcaption>
+  </figure>
+  <figure>
+    <img class="shot" src="../screenshots/02-scenario-2-separation-of-duty.png" alt="Screenshot 02: Brief Scenario 2 showing a separation-of-duty violation and deny precedence.">
+    <figcaption><strong>Screenshot 02 — Brief Scenario 2 and deny precedence (D4).</strong> <span class="mono">sod</span> reports
+      <span class="mono">kojo holds exam_officer and student (mutually exclusive)</span>; <span class="mono">kojo approve</span> is
+      denied even though a role grants approval.</figcaption>
+  </figure>
+  <figure>
+    <img class="shot" src="../screenshots/03-faculty-anomalies-whatif-sensitive.png" alt="Screenshot 03: Faculty policy anomalies, what-if analysis and sensitive-action report.">
+    <figcaption><strong>Screenshot 03 — Faculty policy: anomalies, what-if and sensitive actions (D5–D7, H).</strong>
+      Unused role <span class="mono">guest</span>, permission granted to nobody, above-manager findings for
+      <span class="mono">efua</span> and <span class="mono">kekeli</span>, a what-if removal losing access for
+      <span class="mono">ama</span>, and four sensitive-action report rows.</figcaption>
+  </figure>
+  <figure>
+    <img class="shot" src="../screenshots/04-invalid-input-error-handling.png" alt="Screenshot 04: Invalid CSV policy validation showing line-numbered errors and warnings and exit codes.">
+    <figcaption><strong>Screenshot 04 — Invalid input error handling (E5).</strong> Line-numbered errors and warnings for
+      <span class="mono">samples/invalid.csv</span>, with exit code 2 and no stack trace.</figcaption>
+  </figure>
+  <figure>
+    <img class="shot" src="../screenshots/05-prolog-test-suite.png" alt="Screenshot 05: Prolog plunit test suite passing 128 tests.">
+    <figcaption><strong>Screenshot 05 — Prolog plunit suite (E9).</strong> 128 tests passing (79 top-level plus 49
+      sub-tests), covering validation, access rules, SoD, anomalies, what-if and the 50 shared queries.</figcaption>
+  </figure>
+  <figure>
+    <img class="shot" src="../screenshots/06-java-same-input-and-tests.png" alt="Screenshot 06: Java checker producing the same output and passing 94 tests.">
+    <figcaption><strong>Screenshot 06 — Java parity and tests (E8, E9).</strong> The same scenario input produces
+      identical output, and the standard-library test harness reports 94 passed, 0 failed.</figcaption>
+  </figure>
+  <figure>
+    <img class="shot" src="../screenshots/07-performance-5000-users.png" alt="Screenshot 07: Performance benchmark on 5,000 users and 200 roles showing every query under 100 milliseconds.">
+    <figcaption><strong>Screenshot 07 — Performance on 5,000 users and 200 roles (E10).</strong> Timings for both systems
+      with PASS under the 100 ms query limit; Section 5 documents the rerun statistics and parity results.</figcaption>
+  </figure>
+</section>
+
+</body>
+</html>

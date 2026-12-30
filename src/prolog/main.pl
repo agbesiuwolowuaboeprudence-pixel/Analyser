@@ -17,7 +17,15 @@
 :- use_module(whatif).
 :- use_module(library(lists)).
 
-:- initialization(main, main).
+% Re-export the project predicates so interactive queries at the top level work
+% directly after: swipl src/prolog/main.pl (see README).
+:- reexport(policy).
+:- reexport(access).
+:- reexport(sod).
+:- reexport(anomaly).
+:- reexport(whatif).
+
+:- initialization(main).
 
 usage("Usage: swipl src/prolog/main.pl <policy-file> <command> [arguments]
 
@@ -36,12 +44,17 @@ hour is 0-23; it defaults to the current hour.").
 
 %!  main is det.
 %
-%   Reads the command line, runs one command and halts with its exit code.
+%   Runs one command and halts with its exit code. With no arguments it succeeds
+%   without halting, leaving SWI-Prolog interactive so the exported predicates can
+%   be queried directly (see README).
 
 main :-
     current_prolog_flag(argv, Args),
-    catch(run(Args, Code), E, internal_error(E, Code)),
-    halt(Code).
+    (   Args == []
+    ->  true
+    ;   catch(run(Args, Code), E, internal_error(E, Code)),
+        halt(Code)
+    ).
 
 internal_error(E, 3) :-
     format(user_error, "Internal error: ~q~n", [E]).

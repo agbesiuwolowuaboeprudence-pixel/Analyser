@@ -11,13 +11,13 @@ Both read the same policy file format: [`docs/policy-format.md`](docs/policy-for
 ## Folder layout
 
 ```
-docs/          policy format and rules
+docs/          policy format and rules, and the demonstration/rehearsal runbook (demo-script.md)
 samples/       scenarios.csv (the brief's two scenarios), faculty.csv (realistic faculty policy),
                invalid.csv (error demo), expected-output.txt
 scripts/       rbac.ps1 / rbac.sh: build, run, test and time the Java checker
                package.ps1 / package.sh: check the submission and build the ZIP
 screenshots/   annotated captures of the demo runs (C2)
-report/        report.pdf, the technical report (added before submission)
+report/        report.pdf (the technical report), report.html and figures/ (source)
 src/prolog/    policy.pl, access.pl, sod.pl, anomaly.pl, whatif.pl, main.pl
 src/java/      Java access checker (6 files)
 tests/prolog/  plunit tests and run_tests.pl
@@ -44,7 +44,10 @@ tests/performance/  large-policy generator and Prolog timing
 | E10 5,000 users, 200 roles, every query under 100 ms | access query under 16 ms; who-can 31–47 ms | access query under 9 ms; who-can 12–15 ms |
 | H realistic faculty policy | `samples/faculty.csv` | |
 
-Still to do: the technical report (`report/report.pdf`), the Member column of `DECLARATION.md`, and rehearsing the demonstration.
+The technical report is [`report/report.pdf`](report/report.pdf), the rehearsal runbook is
+[`docs/demo-script.md`](docs/demo-script.md), and the 2026-12-30 Linux verification rerun is recorded in
+[`tests/TEST_RESULTS.md`](tests/TEST_RESULTS.md). Still to do: rehearse the live demonstration using the runbook,
+confirm the StudentID, and build the submission ZIP.
 
 ## Prerequisites
 
@@ -88,7 +91,8 @@ Or interactively: `swipl src/prolog/main.pl`, then for example
 
 ```
 ?- load_policy('samples/faculty.csv').
-?- can_at(U, delete, grades_csm281, 10).        % who can delete these grades?
+?- can_at(U, approve, grades_csm281, 10).       % who can approve these grades? (press ; for more)
+?- forall(can_at(U, approve, grades_csm281, 10), writeln(U)).   % or list them all
 ?- decision(ama, approve, grades_x, 10, D), explanation(D, Text).
 ?- sod_violations(V).
 ```
