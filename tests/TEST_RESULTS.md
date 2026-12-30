@@ -1,6 +1,8 @@
 # Test results
 
-Latest run: 2026-12-27. SWI-Prolog 11.0.4, Java 25.0.1, Windows 11 x64.
+Latest team run: 2026-12-27. SWI-Prolog 11.0.4, Java 25.0.1, Windows 11 x64.
+Linux verification rerun: 2026-12-30. SWI-Prolog 9.2.9, OpenJDK 21.0.9-ea, Kali Linux 6.16.8+kali-amd64
+(AMD Ryzen 5 PRO 3500U, 8 logical cores, 13 GiB RAM).
 
 ## Prolog (plunit)
 
@@ -57,3 +59,33 @@ permissions, 100 denies). Same 200 access queries in both systems; both allowed 
 | Every single query under 100 ms | yes | yes |
 
 Timings vary by machine; rerun on the department's reference machine for the report.
+
+## Linux verification rerun (2026-12-30)
+
+Environment: Kali Linux (kernel 6.16.8+kali-amd64), AMD Ryzen 5 PRO 3500U (8 logical cores), 13 GiB RAM,
+SWI-Prolog 9.2.9, OpenJDK 21.0.9-ea.
+
+| Check | Result |
+|---|---|
+| `swipl tests/prolog/run_tests.pl` | 79 top-level + 49 sub-tests = **128 passed, 0 failed** (0.11–0.13 s CPU) |
+| `bash scripts/rbac.sh test` | **94 passed, 0 failed** |
+| CLI output and exit codes for `validate`, `can`, `who-can`, `sod`, `anomalies` on `scenarios.csv`, `faculty.csv` and `invalid.csv` | identical in Prolog and Java (diff checked) |
+| `anomalies` on generated `samples/large.csv` | 4,918 lines, identical in both (both report the same duplicate-permission warning on line 15725) |
+| Interactive `swipl src/prolog/main.pl` | enters the SWI-Prolog prompt; README queries (`load_policy`, `can_at`, `decision`/`explanation`, `sod_violations`) verified |
+| Benchmark answers | both allow 23 of the 200 queries; `who-can read res_5_x 10` returns the same 933 users |
+
+Performance rerun on the same generated 5,000-user / 200-role policy (ranges over three warm runs;
+`anomalies` is one run each):
+
+| Operation | Prolog (Linux) | Java (Linux) |
+|---|---|---|
+| Load and validate | 381–404 ms | 208–212 ms |
+| 200 access queries: median | 0.15–0.17 ms | 0.04–0.05 ms |
+| 200 access queries: slowest | 11.68–12.87 ms | 0.54–0.70 ms |
+| `who-can` over all 5,000 users | 33.25–38.66 ms | 6.72–14.90 ms |
+| `anomalies`, whole policy, including startup | 6,456 ms | 1,188 ms |
+| Every single query under 100 ms | yes | yes |
+
+The first Linux run immediately after generating the file was colder (Prolog load 741 ms, slowest query
+27.69 ms, `who-can` 82.69 ms); the table reports steady-state runs. The detailed report is
+`report/report.pdf` (Section 5) with source in `report/report.html` and figures in `report/figures/`.
